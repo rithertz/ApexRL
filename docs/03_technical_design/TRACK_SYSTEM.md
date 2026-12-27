@@ -252,31 +252,135 @@ The future progress tracker will consume projection candidates and use
 previous accepted progress, movement constraints, and lap state to select
 a temporally consistent projection.
 
-## 8. Progress and lap tracking
+## 8. Stateful progress and lap tracking
 
-Separate two concepts:
+### 8.1 Separation of responsibilities
 
-- **Geometric projection:** stateless mapping from a position to centreline candidates.
-- **Progress tracker:** stateful interpretation of successive projections.
+The track subsystem separates geometric projection from temporal
+progress interpretation.
 
-The tracker maintains the previously accepted along-track distance and lap count. It should:
+-   `Track.project_candidates(position)` is stateless and returns
+    geometric projections onto centreline segments.
+-   `ProgressTracker` is stateful and selects a projection consistent
+    with previously accepted vehicle movement.
 
-- Prefer candidates near the previously accepted progress.
-- Reject implausible jumps.
-- Detect forward and backward movement.
-- Handle the wrap from the end of the circuit to the beginning.
-- Avoid incrementing a lap merely because the nearest-point result changes across the start/finish seam.
-- Expose continuous progress and normalised progress.
+The tracker depends on `Track`, `Point2D` and `TrackProjection`. It must
+not depend on vehicle, rendering, Gymnasium or reinforcement-learning
+libraries.
 
-For accepted along-track distance \(s\) on a track of length \(L\):
+### 8.2 Progress quantities
 
-\[
-p=\frac{s}{L}
-\]
+The tracker exposes: - `along_track_distance`: wrapped distance from the
+start/finish reference in `[0, L)`. - `total_progress`: signed
+continuous progress measured from the tracker's reset origin. -
+`lap_index`: `floor(total_progress / L)`, a signed start/finish wrap
+index relative to reset. - `progress_delta`: signed change in accepted
+progress for the latest accepted update.
 
-Within a lap, normalised progress is in \([0,1)\). A separate integer lap counter records completed forward laps. The API must define whether reverse crossings decrement progress or are reported separately; this must not be left implicit.
+Forward motion increases progress. Reverse motion decreases it. The
+tracker does not clamp progress to be nonnegative or monotonically
+increasing.
 
-Progress must not be rewarded based solely on raw Euclidean movement. The RL environment will consume the track-relative progress delta produced by the tracker.
+The lap index is a geometric wrap counter, not a complete
+race-validation rule. A future race manager must separately enforce
+required direction, checkpoint order and lap-completion conditions.
+
+### 8.3 Update inputs
+
+The public update operation accepts a world-space `Point2D` and elapsed
+simulation time `dt` in seconds. `dt` must be finite and strictly
+positive.
+
+The tracker retains the last accepted position, projection, wrapped
+distance, unwrapped progress and elapsed time since the last accepted
+sample.
+
+### 8.4 Candidate selection
+
+For each candidate, calculate the shortest signed wrapped progress
+difference:
+
+``` python
+delta = ((s_candidate - s_previous + L / 2) % L) - L / 2
+```
+
+For each candidate, combine the previous and candidate segment tangents
+into a local midpoint tangent. If the tangents are nearly opposite, use
+the previous tangent as a fallback. Project observed world displacement
+onto this candidate-specific tangent to estimate expected progress
+displacement.
+
+Rank plausible candidates by motion consistency and geometric projection
+distance. Use deterministic tie-breaking. Adjacent segment projections
+representing the same local route position must not be mistaken for
+separate route branches.
+
+### 8.5 Plausibility and ambiguity
+
+A configurable maximum plausible speed and movement tolerance constrain
+world displacement and candidate progress change. The update interval
+must be short enough that a half-lap or greater movement is not
+physically plausible under that bound; otherwise the wrap count cannot
+be inferred from two samples.
+
+When two distinct route locations remain similarly plausible, return
+`AMBIGUOUS` and do not accept either candidate.
+
+When displacement or progress violates plausibility constraints, return
+`REJECTED` and preserve the last accepted state.
+
+Ambiguous samples accumulate elapsed time since the last accepted sample
+so a later sample can resolve the branch. Rejected samples do not
+accumulate the attempted elapsed time; this prevents a teleported
+position from becoming plausible merely by remaining there. A known
+teleport or respawn must use explicit reset.
+
+### 8.6 Direction and lap index
+
+Direction is determined from accepted signed progress delta: - Positive
+beyond the configured deadband: forward. - Negative beyond the
+configured deadband: reverse. - Within the deadband: stationary. -
+Ambiguous or rejected update: unresolved.
+
+For accepted total progress `p` and track length `L`:
+
+``` python
+lap_index = math.floor(p / L)
+```
+
+This definition handles negative progress and reverse seam crossings
+consistently.
+
+### 8.7 Reset
+
+Reset starts a new tracking episode, selects an initial projection, sets
+total progress to the initial wrapped distance, sets lap index to zero
+and clears temporal history.
+
+At a geometric crossing where multiple distinct route locations are
+equally plausible, reset requires an explicit segment hint. The tracker
+must not silently guess the intended route branch.
+
+### 8.8 Runtime outcomes
+
+Each update reports one of: - `TRACKING`: a unique plausible candidate
+was accepted. - `AMBIGUOUS`: multiple distinct route locations remain
+similarly plausible; accepted progress is unchanged. - `REJECTED`: no
+candidate passes plausibility constraints; accepted progress is
+unchanged. - `INITIALIZED`: state produced by reset.
+
+The returned immutable state always describes the last accepted
+projection and progress. Its status and diagnostic fields describe the
+latest attempted update.
+
+### 8.9 Downstream integration
+
+The Gymnasium environment may use `progress_delta` for progress-based
+reward only when update status is `TRACKING`. It must not award progress
+from ambiguous or rejected samples.
+
+Off-track detection, checkpoint validation, lap completion and reward
+policy remain separate responsibilities.
 
 ## 9. Checkpoints and start/finish
 
