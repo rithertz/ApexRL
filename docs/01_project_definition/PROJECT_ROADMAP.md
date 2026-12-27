@@ -208,6 +208,6 @@ Completion criteria:
 
 ## 6. Current Project Status
 
-**Phase 0 completed. Phase 1 in progress.**
+**Phase 0 completed. Phase 1 foundations implemented; sensor orchestration and simulator integration remain in progress.**
 
-The next priority is finalizing the technical specification before substantial simulator implementation.
+The next priority is to complete and validate the ray-sensor measurement component, then integrate vehicle, track, progress and sensing into a headless fixed-step simulator before Gymnasium environment development.

@@ -1,6 +1,6 @@
 # ApexRL — Ray Sensor Measurement Algorithm
 
-**Status:** Approved implementation specification  
+**Status:** Specification for the next implementation increment  
 **Implementation target:** \`src/apexrl/sensors/\`  
 **Related design:** \`SENSOR_SYSTEM_DESIGN.md\`
 

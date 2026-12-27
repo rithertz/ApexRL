@@ -1,6 +1,6 @@
 # ApexRL — Ray Sensor Test Plan
 
-**Status:** Approved verification plan  
+**Status:** Verification plan; measurement orchestration is not yet implemented  
 **Targets:** \`tests/sensors/\`  
 **Related specifications:** \`SENSOR_SYSTEM_DESIGN.md\`, \`SENSOR_ALGORITHM.md\`
 

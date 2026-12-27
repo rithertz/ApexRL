@@ -294,7 +294,7 @@ segment indices/headings differ, but they may represent the same route
 location.
 
 For ambiguity analysis only, treat candidates whose unwrapped route
-positions differ by less than `ambiguity_progress_separation` as locally
+positions differ by no more than `track.config.geometry_tolerance` as locally
 equivalent. Keep the best-scoring representative. This grouping must not
 modify `Track.project_candidates()`.
 
