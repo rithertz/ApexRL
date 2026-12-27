@@ -124,9 +124,9 @@ def intersect_ray_segment(
     # supporting line. Even a very shallow crossing must use the exact
     # parametric solution rather than the collinear overlap approximation.
     crosses_supporting_line = (
-        (start_offset < 0.0 < end_offset)
-        or (end_offset < 0.0 < start_offset)
-    )
+        (start_offset <= 0.0 <= end_offset)
+        or (end_offset <= 0.0 <= start_offset)
+    ) and (start_offset != 0.0 or end_offset != 0.0)
     within_collinear_tolerance = (
         abs(start_offset) <= tolerance and abs(end_offset) <= tolerance
     )

@@ -53,3 +53,25 @@ def test_shallow_crossing_outside_tolerance_is_solved_exactly():
     )
     assert result is not None
     assert result.distance == pytest.approx(7.5)
+
+
+
+@pytest.mark.parametrize(
+    ("start", "end"),
+    [
+        (Point2D(5.0, 0.0), Point2D(10.0, 1e-10)),
+        (Point2D(10.0, 1e-10), Point2D(5.0, 0.0)),
+    ],
+)
+def test_segment_endpoint_on_ray_is_a_true_intersection(start, end):
+    result = intersect_ray_segment(
+        Point2D(0.0, 0.0),
+        Point2D(1.0, 0.0),
+        start,
+        end,
+        max_range=30.0,
+        tolerance=1e-9,
+    )
+    assert result is not None
+    assert result.distance == pytest.approx(5.0, abs=1e-12)
+    assert result.point == Point2D(5.0, 0.0)
