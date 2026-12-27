@@ -5,6 +5,7 @@ import pytest
 from apexrl.sensors import intersect_ray_segment
 from apexrl.track.geometry import Point2D
 
+
 @pytest.mark.parametrize(
     ("start", "end"),
     [
@@ -52,7 +53,6 @@ def test_shallow_crossing_outside_tolerance_is_solved_exactly():
     )
     assert result is not None
     assert result.distance == pytest.approx(7.5)
-
 
 
 @pytest.mark.parametrize(
