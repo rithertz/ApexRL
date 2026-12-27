@@ -1,0 +1,360 @@
+# ApexRL Track System — Technical Specification
+
+**Document:** `docs/03_technical_design/TRACK_SYSTEM.md`
+**Status:** Initial design specification
+**Scope:** Track geometry, boundaries, projection, progress, checkpoints and procedural generation
+**Units:** Metres and radians
+
+---
+
+## 1. Purpose
+
+The track system defines the road geometry on which the ApexRL vehicle operates. It must support:
+
+- Hand-designed and procedurally generated closed circuits.
+- Vehicle containment and off-track detection.
+- Track-relative observations for reinforcement learning.
+- Centreline projection and continuous progress measurement.
+- Ray-based distance sensing against track boundaries.
+- Lap and checkpoint validation.
+- Deterministic, reproducible track generation.
+- Headless simulation and independent visualisation.
+
+The track system must not depend on Pygame, rendering frame rate, a particular RL algorithm, or the vehicle implementation.
+
+## 2. Architectural principles
+
+1. **Single geometric source of truth:** the centreline and track width define the track. Boundaries are derived geometry.
+2. **Separation of concerns:** geometric calculations, track data, temporal progress tracking, generation, and rendering are separate responsibilities.
+3. **Determinism:** pure geometry functions return the same result for the same inputs. Procedural generation is controlled by an explicit seed.
+4. **Explicit units and conventions:** world coordinates are metres, angles are radians, and the mathematical Y-axis points upward.
+5. **Fail loudly on invalid geometry:** degenerate segments, non-finite coordinates, invalid loops, and unusable boundaries must not be silently accepted.
+6. **Immutable geometry data:** geometry objects exposed by the track should not be mutable by callers.
+7. **No hidden simulation time:** track queries are geometric and do not advance with wall-clock time.
+8. **Progress is not just nearest-point distance:** temporal progress tracking must handle close parallel sections, self-near circuits, and lap wrapping.
+
+## 3. Coordinate system
+
+ApexRL uses the same world coordinate convention as the vehicle model:
+
+- Positive X points right.
+- Positive Y points up.
+- Heading zero points along positive X.
+- Positive angles rotate counterclockwise.
+- Internal angles are radians.
+- Linear distances are metres.
+
+Pygame's screen coordinate conversion belongs to the renderer. Track geometry must never store screen pixels.
+
+A 2D point is represented as an immutable pair of finite floating-point coordinates:
+
+\[
+P=(x,y)
+\]
+
+The preferred implementation type is an immutable `Point2D` value object. Tuple conversion may be provided at API boundaries, but internal algorithms should use one consistent representation.
+
+## 4. Track representation
+
+### 4.1 Centreline
+
+A track centreline is an ordered sequence:
+
+\[
+C=[P_0,P_1,\ldots,P_{N-1}]
+\]
+
+where \(N \geq 3\). The track is closed implicitly: the final segment connects \(P_{N-1}\) to \(P_0\). The first point must **not** be repeated at the end.
+
+Each consecutive pair defines a segment:
+
+\[
+S_i=(P_i,P_{(i+1)\bmod N})
+\]
+
+Every segment must have finite endpoints and length greater than the configured minimum segment length. Consecutive duplicate points and zero-length segments are invalid.
+
+The centreline is the authoritative geometry. The track's total length is the sum of all closed-loop segment lengths:
+
+\[
+L=\sum_{i=0}^{N-1}\|P_{(i+1)\bmod N}-P_i\|
+\]
+
+### 4.2 Track width
+
+The initial simulator uses constant full track width \(W\), where \(W>0\). The nominal half-width is \(h=W/2\).
+
+Variable-width tracks are deliberately excluded from the initial implementation. The data model should not make them impossible in a later version, but the first implementation should not carry unused complexity.
+
+### 4.3 Orientation
+
+Centreline points must have a consistent winding direction. The initial convention is counterclockwise (CCW), which makes the left side of the direction of travel the geometric inside for a simple CCW loop.
+
+Signed polygon area is:
+
+\[
+A=\frac{1}{2}\sum_{i=0}^{N-1}(x_i y_{i+1}-x_{i+1}y_i)
+\]
+
+with indices wrapping around. A positive signed area indicates CCW orientation. A near-zero area is invalid.
+
+The track constructor should reject clockwise input rather than silently reverse it. Silent reversal could change the intended start direction, checkpoint order, or metadata. A later explicit utility may reverse a track while updating all dependent ordered data.
+
+### 4.4 Track identity and metadata
+
+A track may carry a stable identifier, display name, source type (hand-designed or generated), and generation metadata/seed. Metadata must not affect geometry calculations.
+
+## 5. Boundary geometry
+
+The boundaries are derived by offsetting the centreline by half the track width.
+
+For a directed segment from \(P_i\) to \(P_{i+1}\), define its unit tangent:
+
+\[
+\hat d_i=\frac{P_{i+1}-P_i}{\|P_{i+1}-P_i\|}
+\]
+
+For a CCW centreline, its left unit normal is:
+
+\[
+\hat n_i=(-d_{iy},d_{ix})
+\]
+
+A simple segment offset is:
+
+\[
+P_{left}=P+h\hat n_i
+\]
+
+\[
+P_{right}=P-h\hat n_i
+\]
+
+At vertices, a join algorithm is required. The initial approach is a miter join with a configured miter limit. If the miter length exceeds the limit, the join must use a documented fallback (bevel join) rather than producing an unbounded spike.
+
+Boundary construction must separately detect:
+
+- Self-intersections.
+- Degenerate or near-zero edges.
+- Boundary collapse on tight curves.
+- Incorrect winding or left/right swapping.
+- Invalid road polygons.
+
+A valid centreline does not automatically imply valid offset boundaries. Track creation must fail if the resulting drivable region is invalid. Do not silently alter the centreline to force a result.
+
+The exact polygon representation and robust intersection implementation will be specified when the boundary builder is implemented. Geometry primitives must be designed to support that work.
+
+## 6. Geometry primitives
+
+The geometry module contains deterministic, stateless operations. It must not import Pygame, Gymnasium, Stable-Baselines3, or vehicle classes.
+
+Initial primitives:
+
+- Point/vector addition and subtraction.
+- Scalar multiplication and division where valid.
+- Dot product and 2D cross product.
+- Squared magnitude, magnitude, and distance.
+- Normalisation with explicit zero-length handling.
+- Left and right perpendicular unit normals.
+- Signed polygon area.
+- Closest point and parameter on a finite line segment.
+- Segment intersection classification, including parallel and collinear cases, when needed by boundary validation.
+
+Use squared distances for comparisons when a square root is unnecessary. Geometry functions should reject non-finite inputs and define behaviour for degenerate vectors explicitly.
+
+For a point \(Q\) and segment \(AB\), the closest-point parameter is:
+
+\[
+t=\operatorname{clip}\left(
+\frac{(Q-A)\cdot(B-A)}{(B-A)\cdot(B-A)},0,1
+\right)
+\]
+
+and the closest point is:
+
+\[
+R=A+t(B-A)
+\]
+
+A zero-length segment is invalid for track geometry. The low-level function should either reject it with a clear exception or document a safe point-segment behaviour; the track validator must never pass degenerate track segments into projection.
+
+## 7. Centreline projection
+
+Given a world position \(Q\), project it onto each candidate centreline segment and select the closest valid projection.
+
+For a segment with start point \(A_i\), end point \(B_i\), and projection parameter \(t_i\in[0,1]\), the projected point is:
+
+\[
+R_i=A_i+t_i(B_i-A_i)
+\]
+
+The along-track distance at that projection is:
+
+\[
+s_i=s_{prefix,i}+t_i\ell_i
+\]
+
+where \(s_{prefix,i}\) is the accumulated length before segment \(i\), and \(\ell_i\) is its length.
+
+The signed lateral offset is measured relative to the segment's left normal. Positive means left of the direction of travel; negative means right.
+
+A stateless projection query may return multiple equally plausible candidates. The progress tracker must use prior progress, movement direction, and a bounded search window to avoid jumping between nearby track sections. A global nearest-point query alone is not sufficient for temporal progress.
+
+## 8. Progress and lap tracking
+
+Separate two concepts:
+
+- **Geometric projection:** stateless mapping from a position to centreline candidates.
+- **Progress tracker:** stateful interpretation of successive projections.
+
+The tracker maintains the previously accepted along-track distance and lap count. It should:
+
+- Prefer candidates near the previously accepted progress.
+- Reject implausible jumps.
+- Detect forward and backward movement.
+- Handle the wrap from the end of the circuit to the beginning.
+- Avoid incrementing a lap merely because the nearest-point result changes across the start/finish seam.
+- Expose continuous progress and normalised progress.
+
+For accepted along-track distance \(s\) on a track of length \(L\):
+
+\[
+p=\frac{s}{L}
+\]
+
+Within a lap, normalised progress is in \([0,1)\). A separate integer lap counter records completed forward laps. The API must define whether reverse crossings decrement progress or are reported separately; this must not be left implicit.
+
+Progress must not be rewarded based solely on raw Euclidean movement. The RL environment will consume the track-relative progress delta produced by the tracker.
+
+## 9. Checkpoints and start/finish
+
+Checkpoints are ordered gates or regions placed along the circuit. Each checkpoint has a stable index and a defined crossing direction.
+
+A checkpoint is passed only when the vehicle crosses its gate in the intended direction. Merely being close to, or appearing on the far side of, a checkpoint is insufficient.
+
+The checkpoint tracker must enforce order. It must not accept checkpoint \(k+1\) before checkpoint \(k\), and it must handle the start/finish transition consistently with lap counting.
+
+Checkpoints validate route completion; they are not a replacement for continuous centreline projection.
+
+## 10. Procedural generation
+
+Procedural generation is a later stage built on validated track geometry.
+
+Requirements:
+
+- An explicit random seed.
+- A configuration object describing generation constraints.
+- Deterministic output for the same seed and configuration.
+- Bounded curvature and segment spacing.
+- No self-intersecting centreline.
+- Valid offset boundaries.
+- Adequate straight/turn variety for learning.
+- Rejection of invalid candidates rather than silently emitting broken tracks.
+
+Generated tracks should carry their seed and generation configuration in metadata. Training and evaluation track sets must be separated. Unseen evaluation circuits must not be drawn from the exact training seed set.
+
+## 11. Public API direction
+
+The intended API will evolve in stages. Initial geometry primitives should remain independently importable.
+
+Conceptual usage:
+
+```python
+track = Track.from_centerline(
+    points=centerline_points,
+    width=10.0,
+    name="Training Oval",
+)
+
+projection = track.project(vehicle_position)
+
+tracker.reset(track, initial_position)
+progress = tracker.update(vehicle_position)
+```
+
+Exact class and method signatures will be finalised alongside implementation and tests. Avoid implementing placeholder APIs before their contracts are needed.
+
+## 12. Error handling and numerical policy
+
+- Reject NaN and infinite coordinates.
+- Reject invalid widths and tolerances.
+- Reject fewer than three distinct centreline points.
+- Reject zero-length or too-short segments.
+- Reject zero-area loops and unsupported winding.
+- Use a documented geometric tolerance in metres; do not compare floating-point geometry using exact equality where a tolerance is required.
+- Keep tolerances configurable only when they represent meaningful design constraints. Avoid exposing every internal epsilon as a public setting.
+- Error messages should identify the violated invariant.
+
+The implementation should distinguish invalid user input (`ValueError`), wrong object types (`TypeError`), and impossible internal states (`RuntimeError` or an assertion in internal-only code).
+
+## 13. Testing strategy
+
+Tests are specified in `TRACK_TEST_PLAN.md`. At minimum, test:
+
+- Point/vector operations and normalisation.
+- Degenerate segment handling.
+- Segment projection at endpoints and in the interior.
+- Signed area and winding.
+- Closed-loop length.
+- Boundary offset direction and width.
+- Boundary self-intersection and tight-turn rejection.
+- Projection near the start/finish seam.
+- Ambiguous nearby track sections.
+- Forward/reverse progress and lap wrapping.
+- Checkpoint order and direction.
+- Deterministic procedural generation.
+- Generated track validity.
+
+All core geometry tests must run headlessly and must not require a display.
+
+## 14. Planned package structure
+
+```text
+src/apexrl/track/
+    __init__.py
+    track_config.py
+    geometry.py
+    track.py
+    projection.py
+    progress.py
+    checkpoints.py
+    generation.py
+
+tests/track/
+    test_track_config.py
+    test_geometry.py
+    test_track.py
+    test_projection.py
+    test_progress.py
+    test_checkpoints.py
+    test_generation.py
+```
+
+Implementation will be incremental. Do not create empty modules for every future stage merely to match this tree. Add each module when its contract is ready.
+
+## 15. Implementation sequence
+
+1. Track configuration and validation.
+2. Immutable point representation and geometry primitives.
+3. Track construction, centreline validation, length and orientation.
+4. Boundary offset construction and polygon validation.
+5. Stateless centreline projection.
+6. Stateful progress and lap tracking.
+7. Checkpoints and directional crossing.
+8. Hand-designed circuits.
+9. Seeded procedural generation.
+10. Integration with vehicle, sensors, Gymnasium and rendering.
+
+---
+
+## 16. Explicit non-goals for the initial track system
+
+- Variable-width tracks.
+- 3D terrain, banking, elevation or suspension.
+- Dynamic obstacles.
+- Opponent vehicles.
+- Pygame drawing or screen-space coordinates in the track package.
+- Automatic repair of arbitrary invalid circuits.
+- Treating nearest-centreline projection as a complete lap-validation mechanism.
+
+These can be considered later without compromising the initial architecture.
