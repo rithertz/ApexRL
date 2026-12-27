@@ -5,7 +5,6 @@ import pytest
 from apexrl.sensors import intersect_ray_segment
 from apexrl.track.geometry import Point2D
 
-
 @pytest.mark.parametrize(
     ("start", "end"),
     [

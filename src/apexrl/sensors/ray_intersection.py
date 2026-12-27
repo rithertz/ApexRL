@@ -124,16 +124,11 @@ def intersect_ray_segment(
     # supporting line. Even a very shallow crossing must use the exact
     # parametric solution rather than the collinear overlap approximation.
     crosses_supporting_line = (
-        (start_offset <= 0.0 <= end_offset)
-        or (end_offset <= 0.0 <= start_offset)
+        (start_offset <= 0.0 <= end_offset) or (end_offset <= 0.0 <= start_offset)
     ) and (start_offset != 0.0 or end_offset != 0.0)
-    within_collinear_tolerance = (
-        abs(start_offset) <= tolerance and abs(end_offset) <= tolerance
-    )
+    within_collinear_tolerance = abs(start_offset) <= tolerance and abs(end_offset) <= tolerance
 
-    if not crosses_supporting_line and (
-        numerically_parallel or within_collinear_tolerance
-    ):
+    if not crosses_supporting_line and (numerically_parallel or within_collinear_tolerance):
         # For a genuinely parallel segment, both endpoints must be within
         # the geometric tolerance of the ray's supporting line.
         if abs(start_offset) > tolerance or abs(end_offset) > tolerance:
