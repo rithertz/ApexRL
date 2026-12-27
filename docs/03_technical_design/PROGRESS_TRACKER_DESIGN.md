@@ -414,7 +414,7 @@ ambiguous or rejected samples. 5. Keep off-track detection, checkpoint
 validation, lap completion and reward policy separate. 6. Reset the
 tracker after respawn/teleport.
 
-## 16. Implementation sequence
+## 16. Implementation sequence (completed)
 
 1.  Implement and test `ProgressConfig`.
 2.  Implement direction/status enums and immutable `ProgressState`.
