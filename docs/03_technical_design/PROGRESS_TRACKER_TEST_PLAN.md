@@ -136,7 +136,7 @@ Pygame and RL packages.
 
 ## 12. Acceptance criteria
 
-The subsystem is ready for downstream integration when: 1. All
+The subsystem passed its implementation checkpoint in commit `09a190d`. The following criteria define ongoing regression acceptance: 1. All
 configuration and progress tests pass. 2. Ruff passes for source and
 tests. 3. The full repository test suite passes. 4. Forward/reverse seam
 tests pass. 5. Ambiguous samples cannot corrupt accepted state. 6.
