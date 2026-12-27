@@ -34,7 +34,7 @@ def valid_reading(**overrides):
         "hit_details": None,
     }
     values.update(overrides)
-    if values["hit"] and values["hit_details"] is None:
+    if values["hit"] and "hit_details" not in overrides:
         origin = values["origin"]
         direction = values["direction"]
         distance = values["distance"]
@@ -201,7 +201,7 @@ def test_range_reading_rejects_invalid_distances(distance):
 )
 def test_range_reading_rejects_invalid_direction_vectors(direction):
     with pytest.raises(ValueError):
-        valid_reading(direction=direction)
+        valid_reading(direction=direction, hit=False)
 
 
 def test_range_reading_accepts_unit_direction_with_small_roundoff():
@@ -214,7 +214,7 @@ def test_range_reading_accepts_unit_direction_with_small_roundoff():
 
 def test_range_reading_rejects_non_point_origin():
     with pytest.raises(ValueError, match="Point2D"):
-        valid_reading(origin=(0, 0))
+        valid_reading(origin=(0, 0), hit=False)
 
 
 @pytest.mark.parametrize("hit", [0, 1, None, "yes"])
@@ -230,7 +230,7 @@ def test_hit_reading_requires_ray_hit_details():
 
 def test_no_hit_reading_rejects_hit_details():
     with pytest.raises(ValueError, match="must not include"):
-        valid_reading(hit=False)
+        valid_reading(hit=False, hit_details=valid_hit())
 
 
 def test_hit_reading_requires_consistent_distance():
