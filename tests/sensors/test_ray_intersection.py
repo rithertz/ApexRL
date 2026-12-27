@@ -1,4 +1,3 @@
-
 """Tests for robust ray/segment intersection."""
 
 from dataclasses import FrozenInstanceError
@@ -151,11 +150,14 @@ def test_segment_behind_ray_does_not_intersect():
 
 
 def test_segment_beyond_maximum_range_does_not_intersect():
-    assert cast(
-        (31, -2),
-        (31, 2),
-        max_range=30.0,
-    ) is None
+    assert (
+        cast(
+            (31, -2),
+            (31, 2),
+            max_range=30.0,
+        )
+        is None
+    )
 
 
 def test_segment_that_does_not_cross_ray_does_not_intersect():
@@ -210,11 +212,14 @@ def test_collinear_segment_entirely_behind_ray_does_not_intersect():
 
 
 def test_collinear_segment_beyond_maximum_range_does_not_intersect():
-    assert cast(
-        (11, 0),
-        (15, 0),
-        max_range=10.0,
-    ) is None
+    assert (
+        cast(
+            (11, 0),
+            (15, 0),
+            max_range=10.0,
+        )
+        is None
+    )
 
 
 def test_collinear_segment_overlapping_range_returns_first_overlap():
@@ -326,6 +331,7 @@ def test_nearly_collinear_segment_outside_tolerance_is_rejected():
 
     assert result is None
 
+
 def test_segment_parameter_tolerance_accepts_near_endpoint():
     result = cast(
         (5, 5e-10),
@@ -338,6 +344,7 @@ def test_segment_parameter_tolerance_accepts_near_endpoint():
     assert result.point.y == pytest.approx(0.0)
     assert result.segment_parameter == pytest.approx(0.0)
 
+
 def test_segment_parameter_outside_tolerance_is_rejected():
     result = cast(
         (5, 2e-9),
@@ -346,6 +353,7 @@ def test_segment_parameter_outside_tolerance_is_rejected():
     )
 
     assert result is None
+
 
 # ---------------------------------------------------------------------------
 # Validation

@@ -1,4 +1,3 @@
-
 """Sensor configuration and range-measurement components for ApexRL."""
 
 from apexrl.sensors.ray_intersection import (

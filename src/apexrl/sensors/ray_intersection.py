@@ -1,4 +1,3 @@
-
 """Robust intersection between finite rays and line segments."""
 
 from dataclasses import dataclass
@@ -227,9 +226,7 @@ def intersect_ray_segment(
         if projected_span == 0.0:
             parameter = 0.0
         else:
-            parameter = (
-                distance - start_distance
-            ) / projected_span
+            parameter = (distance - start_distance) / projected_span
 
         parameter = min(1.0, max(0.0, parameter))
 
@@ -255,10 +252,7 @@ def intersect_ray_segment(
     # tolerance. This makes endpoint acceptance independent of segment size.
     parameter_tolerance = tolerance / segment_length
 
-    if (
-        segment_parameter < -parameter_tolerance
-        or segment_parameter > 1.0 + parameter_tolerance
-    ):
+    if segment_parameter < -parameter_tolerance or segment_parameter > 1.0 + parameter_tolerance:
         return None
 
     if ray_distance < -tolerance or ray_distance > max_range + tolerance:
