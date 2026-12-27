@@ -39,7 +39,7 @@ The tracker depends only on the existing `Track`, `Point2D` and
 `TrackProjection` contracts. It must not import `Vehicle`,
 `VehicleState`, Pygame, Gymnasium, NumPy or Stable-Baselines3.
 
-Proposed additions:
+Implemented modules:
 
 ``` text
 src/apexrl/track/
@@ -48,7 +48,7 @@ src/apexrl/track/
 
 tests/track/
     test_progress_config.py
-    test_progress.py
+    test_progress_state.py\n    test_progress_tracker.py
 ```
 
 Add modules only when their contracts are ready. Do not create
@@ -152,7 +152,7 @@ immutable state snapshot.
 
 ## 7. Progress state contract
 
-Proposed immutable `ProgressState` fields:
+Implemented immutable `ProgressState` fields:
 
   -----------------------------------------------------------------------
   Field                               Meaning
