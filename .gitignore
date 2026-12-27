@@ -1,0 +1,56 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+*.pyd
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+
+# Python tooling
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Training output
+logs/*
+!logs/README.md
+
+results/*
+!results/README.md
+
+checkpoints/*
+!checkpoints/README.md
+
+# Model files
+*.zip
+*.pt
+*.pth
+*.onnx
+
+# TensorBoard
+events.out.tfevents.*
+
+# Temporary and OS files
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
