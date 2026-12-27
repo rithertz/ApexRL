@@ -4,6 +4,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from math import isfinite
 from numbers import Real
+from typing import TYPE_CHECKING
 
 from apexrl.track.geometry import (
     Point2D,
@@ -17,6 +18,9 @@ from apexrl.track.geometry import (
     subtract,
 )
 from apexrl.track.track_config import TrackConfig
+
+if TYPE_CHECKING:
+    from apexrl.track.projection import TrackProjection
 
 
 def _orientation(
@@ -428,3 +432,35 @@ class Track:
         object.__setattr__(instance, "config", config)
 
         return instance
+
+    def project_candidates(
+        self,
+        position: Point2D,
+        *,
+        max_distance: float | None = None,
+    ) -> tuple["TrackProjection", ...]:
+        """Return centreline projections ordered by distance."""
+
+        from apexrl.track.projection import project_candidates
+
+        return project_candidates(
+            self,
+            position,
+            max_distance=max_distance,
+        )
+
+    def project(
+        self,
+        position: Point2D,
+        *,
+        max_distance: float | None = None,
+    ) -> "TrackProjection":
+        """Return the nearest centreline projection."""
+
+        from apexrl.track.projection import project_to_track
+
+        return project_to_track(
+            self,
+            position,
+            max_distance=max_distance,
+        )
