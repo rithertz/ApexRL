@@ -1,7 +1,7 @@
 # ApexRL Track System — Technical Specification
 
 **Document:** `docs/03_technical_design/TRACK_SYSTEM.md`
-**Status:** Initial design specification
+**Status:** Living technical specification; geometry, projection, and progress tracking implemented
 **Scope:** Track geometry, boundaries, projection, progress, checkpoints and procedural generation
 **Units:** Metres and radians
 
