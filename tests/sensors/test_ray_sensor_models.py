@@ -235,7 +235,7 @@ def test_no_hit_reading_rejects_hit_details():
 
 def test_hit_reading_requires_consistent_distance():
     with pytest.raises(ValueError, match="must agree"):
-        valid_reading(distance=5.1)
+        valid_reading(distance=5.1, hit_details=valid_hit())
 
 
 def test_hit_reading_allows_tiny_floating_point_distance_difference():
