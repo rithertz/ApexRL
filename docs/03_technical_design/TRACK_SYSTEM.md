@@ -180,25 +180,77 @@ A zero-length segment is invalid for track geometry. The low-level function shou
 
 ## 7. Centreline projection
 
-Given a world position \(Q\), project it onto each candidate centreline segment and select the closest valid projection.
+### 7.1 Stateless projection
 
-For a segment with start point \(A_i\), end point \(B_i\), and projection parameter \(t_i\in[0,1]\), the projected point is:
+Projection is a deterministic geometric operation. It does not maintain
+previous positions, lap counts, or movement history.
 
-\[
-R_i=A_i+t_i(B_i-A_i)
-\]
+For every centreline segment, project the query position onto the finite
+segment and calculate:
 
-The along-track distance at that projection is:
+- Closest point on the centreline.
+- Segment index.
+- Segment parameter in [0, 1].
+- Along-track distance.
+- Signed lateral offset.
+- Euclidean distance from the query position.
+- Segment heading.
 
-\[
-s_i=s_{prefix,i}+t_i\ell_i
-\]
+The segment parameter is clamped to [0, 1]. Projection therefore remains
+on the finite segment rather than extending along its infinite supporting
+line.
 
-where \(s_{prefix,i}\) is the accumulated length before segment \(i\), and \(\ell_i\) is its length.
+### 7.2 Projection result
 
-The signed lateral offset is measured relative to the segment's left normal. Positive means left of the direction of travel; negative means right.
+The immutable `TrackProjection` result contains:
 
-A stateless projection query may return multiple equally plausible candidates. The progress tracker must use prior progress, movement direction, and a bounded search window to avoid jumping between nearby track sections. A global nearest-point query alone is not sufficient for temporal progress.
+| Field | Meaning |
+|---|---|
+| `segment_index` | Index of the projected centreline segment |
+| `segment_parameter` | Clamped parameter in [0, 1] |
+| `point` | Closest centreline point |
+| `along_track_distance` | Distance from start/finish |
+| `lateral_offset` | Signed lateral distance |
+| `distance` | Euclidean distance to centreline |
+| `heading` | Projected segment heading in radians |
+
+Positive lateral offset means left of the direction of travel.
+Negative lateral offset means right.
+
+### 7.3 Candidate projections
+
+`Track.project_candidates(position)` returns one projection for each
+centreline segment, sorted by increasing Euclidean distance. Equal
+distances are ordered by segment index to guarantee deterministic output.
+
+`Track.project(position)` returns the first candidate, representing the
+nearest geometric projection.
+
+An optional `max_distance` parameter filters candidates by Euclidean
+distance. It is a query constraint, not a track-boundary or off-track
+test.
+
+Multiple candidates must be preserved because nearby parallel sections,
+corners, and the start/finish seam can produce geometrically ambiguous
+projections.
+
+### 7.4 Start/finish seam
+
+The public along-track distance is canonicalised to [0, L), where L is
+the track length. A projection at the end of the closing segment maps to
+zero.
+
+The segment index and segment parameter remain available, so projections
+from either side of the seam can still be distinguished.
+
+### 7.5 Separation from progress tracking
+
+Projection is stateless. It must not infer lap completion or decide
+whether a vehicle moved forwards or backwards.
+
+The future progress tracker will consume projection candidates and use
+previous accepted progress, movement constraints, and lap state to select
+a temporally consistent projection.
 
 ## 8. Progress and lap tracking
 
@@ -260,16 +312,12 @@ The intended API will evolve in stages. Initial geometry primitives should remai
 Conceptual usage:
 
 ```python
-track = Track.from_centerline(
-    points=centerline_points,
-    width=10.0,
-    name="Training Oval",
-)
-
 projection = track.project(vehicle_position)
 
-tracker.reset(track, initial_position)
-progress = tracker.update(vehicle_position)
+candidates = track.project_candidates(
+    vehicle_position,
+    max_distance=15.0,
+)
 ```
 
 Exact class and method signatures will be finalised alongside implementation and tests. Avoid implementing placeholder APIs before their contracts are needed.
