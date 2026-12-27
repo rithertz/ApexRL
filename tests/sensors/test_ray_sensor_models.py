@@ -31,9 +31,20 @@ def valid_reading(**overrides):
         "direction": point(1.0, 0.0),
         "distance": 5.0,
         "hit": True,
-        "hit_details": valid_hit(),
+        "hit_details": None,
     }
     values.update(overrides)
+    if values["hit"] and values["hit_details"] is None:
+        origin = values["origin"]
+        direction = values["direction"]
+        distance = values["distance"]
+        values["hit_details"] = valid_hit(
+            point=point(
+                origin.x + direction.x * distance,
+                origin.y + direction.y * distance,
+            ),
+            distance=distance,
+        )
     return RangeReading(**values)
 
 
@@ -162,7 +173,7 @@ def test_range_reading_rejects_invalid_relative_angles(angle):
 
 @pytest.mark.parametrize("distance", [0, 0.0, 1, 30.0])
 def test_range_reading_accepts_non_negative_finite_distances(distance):
-    hit = valid_hit(distance=distance)
+    hit = valid_hit(point=point(distance, 0.0), distance=distance)
 
     assert valid_reading(
         distance=distance,

@@ -23,17 +23,17 @@ specific deliverables and completion criteria.
 - [x] Push repository to GitHub.
 - [x] Add teammate as collaborator.
 
-### Phase 1 — Technical Planning and Specification
+### Phase 1 — Technical Foundations
 
-**Target:** Late December 2026 – Early January 2027
+**Status:** Core foundations implemented; integration design continues
 
 Tasks:
 
 - [ ] Finalize project roadmap.
-- [ ] Define vehicle dynamics and motion equations.
-- [ ] Define track representation and geometry.
-- [ ] Define track boundaries and progress calculation.
-- [ ] Design ray-based sensor system.
+- [x] Define and implement vehicle state, configuration and kinematic bicycle dynamics.
+- [x] Define and implement validated closed-track geometry and derived boundaries.
+- [x] Implement stateless projection and stateful progress tracking.
+- [x] Specify ray sensors and implement configuration, result models and ray/segment intersection primitives.
 - [ ] Define observation space.
 - [ ] Define continuous action space.
 - [ ] Design reward function.

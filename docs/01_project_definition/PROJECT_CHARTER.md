@@ -123,8 +123,4 @@ The experimental protocol and final metrics will be documented before formal tra
 - Use Git branches and pull requests for collaboration.
 - All commits are controlled by the project team.
 
-## 10. Project Status
-
-Repository initialization and technical planning.
-
-The technical specification, architecture, experimental protocol and development roadmap will be maintained in the `docs/` directory.
+## 10. Project Status\n\nThe repository foundation, vehicle model, track geometry/projection, progress tracker and ray-intersection foundations are implemented. Sensor orchestration, integrated simulator, Gymnasium environment, training and experimental evaluation remain future milestones. The roadmap is the status source of truth.\n

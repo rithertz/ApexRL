@@ -1,6 +1,6 @@
 # ApexRL --- Progress Tracker Test Plan
 
-**Status:** Proposed verification plan\
+**Status:** Regression suite implemented; current audit commit awaits CI verification\
 **Targets:** `tests/track/test_progress_config.py`,
 `tests/track/test_progress_state.py`, `tests/track/test_progress_tracker.py`
 
@@ -112,7 +112,7 @@ returns `REJECTED`. - Rejected updates preserve accepted state. -
 Elapsed time does not accumulate after rejection. - Repeated samples at
 a teleported position remain rejected rather than becoming valid as time
 passes. - Explicit reset recovers after teleportation. - Invalid `dt`
-values (zero, negative, NaN, infinity, boolean, string) raise
+values (zero, negative, NaN, infinity, boolean, string and overflow-sized values) raise
 `ValueError`. - Update before reset raises `RuntimeError`.
 
 ## 10. State and isolation tests

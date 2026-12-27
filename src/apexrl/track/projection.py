@@ -148,4 +148,4 @@ def project_to_track(
     max_distance: float | None = None,
 ) -> TrackProjection:
     """Return the nearest centreline projection."""
-    return project_candidates(track, position, max_distance=max_distance)
+    return project_candidates(track, position, max_distance=max_distance)[0]

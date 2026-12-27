@@ -260,3 +260,12 @@ def test_identical_sequences_are_deterministic(square_track):
     positions = (Point2D(12.0, 0.0), Point2D(15.0, 0.0), Point2D(18.0, 0.0))
     for position in positions:
         assert first.update(position, 0.1) == second.update(position, 0.1)
+
+
+
+def test_overflowing_dt_is_rejected_without_mutating_accepted_state(tracker):
+    initial = tracker.reset(Point2D(10.0, 0.0))
+    with pytest.raises(ValueError, match="dt"):
+        tracker.update(Point2D(10.0, 0.0), 1e308)
+    assert tracker.state.projection == initial.projection
+    assert tracker.state.total_progress == initial.total_progress

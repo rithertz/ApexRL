@@ -1,6 +1,6 @@
 # ApexRL --- Progress Tracker Algorithm Specification
 
-**Status:** Proposed algorithm specification\
+**Status:** Implemented algorithm specification; source of truth is `src/apexrl/track/progress_tracker.py`\
 **Implementation target:** `src/apexrl/track/progress_tracker.py`\
 **Related design:** `PROGRESS_TRACKER_DESIGN.md`
 

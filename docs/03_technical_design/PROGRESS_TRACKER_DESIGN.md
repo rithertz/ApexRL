@@ -1,6 +1,6 @@
 # ApexRL --- Stateful Progress Tracker Design
 
-**Status:** Proposed design; implementation not yet started\
+**Status:** Implemented; see `src/apexrl/track/progress_tracker.py` and `tests/track/test_progress_tracker.py`\
 **Baseline:** Repository commit `b38bc49`\
 **Implementation package:** `src/apexrl/track/`
 
