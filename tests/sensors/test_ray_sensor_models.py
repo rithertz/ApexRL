@@ -187,7 +187,7 @@ def test_range_reading_accepts_non_negative_finite_distances(distance):
 )
 def test_range_reading_rejects_invalid_distances(distance):
     with pytest.raises(ValueError):
-        valid_reading(distance=distance)
+        valid_reading(distance=distance, hit=False)
 
 
 @pytest.mark.parametrize(
