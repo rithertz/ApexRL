@@ -14,7 +14,5 @@ def test_hit_point_must_lie_on_reported_ray():
 
 def test_hit_point_consistency_accepts_small_roundoff():
     hit = RayHit(Point2D(5.0, 5e-10), "right", 2, 5.0)
-    reading = RangeReading(
-        0.0, Point2D(0.0, 0.0), Point2D(1.0, 0.0), 5.0, True, hit
-    )
+    reading = RangeReading(0.0, Point2D(0.0, 0.0), Point2D(1.0, 0.0), 5.0, True, hit)
     assert reading.hit

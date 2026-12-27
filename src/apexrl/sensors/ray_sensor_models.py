@@ -109,9 +109,7 @@ class RangeReading:
                 detail.point.y - expected_y,
             )
             if point_error > consistency_tolerance:
-                raise ValueError(
-                    "hit_details.point must agree with origin + direction * distance."
-                )
+                raise ValueError("hit_details.point must agree with origin + direction * distance.")
         elif self.hit_details is not None:
             raise ValueError("A no-hit reading must not include hit_details.")
 

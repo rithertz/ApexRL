@@ -123,9 +123,8 @@ def intersect_ray_segment(
     # Opposite signed offsets prove that the segment crosses the ray's
     # supporting line. Even a very shallow crossing must use the exact
     # parametric solution rather than the collinear overlap approximation.
-    crosses_supporting_line = (
-        (start_offset <= 0.0 <= end_offset)
-        or (end_offset <= 0.0 <= start_offset)
+    crosses_supporting_line = (start_offset <= 0.0 <= end_offset) or (
+        end_offset <= 0.0 <= start_offset
     )
 
     if numerically_parallel and not crosses_supporting_line:
@@ -147,8 +146,7 @@ def intersect_ray_segment(
         hit_distance = min(nearest_distance, max_range)
         projected_span = end_distance - start_distance
         parameter = (
-            0.0 if projected_span == 0.0
-            else (hit_distance - start_distance) / projected_span
+            0.0 if projected_span == 0.0 else (hit_distance - start_distance) / projected_span
         )
         parameter = min(1.0, max(0.0, parameter))
         point = Point2D(
@@ -170,10 +168,7 @@ def intersect_ray_segment(
         return None
 
     parameter_tolerance = tolerance / segment_length
-    if (
-        segment_parameter < -parameter_tolerance
-        or segment_parameter > 1.0 + parameter_tolerance
-    ):
+    if segment_parameter < -parameter_tolerance or segment_parameter > 1.0 + parameter_tolerance:
         return None
     if ray_distance < -tolerance or ray_distance > max_range + tolerance:
         return None

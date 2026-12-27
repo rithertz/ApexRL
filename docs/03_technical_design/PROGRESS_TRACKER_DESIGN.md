@@ -370,7 +370,7 @@ validation style of `TrackConfig`.
   `movement_tolerance`                                    0.25 m Allowance in movement
                                                                  plausibility gates
 
-  `distance_weight`                                         0.25 Geometric distance
+  `distance_weight`                                         1.0 Geometric distance
                                                                  weight in candidate
                                                                  score
 

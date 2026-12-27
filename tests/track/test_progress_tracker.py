@@ -198,9 +198,9 @@ def test_later_sample_can_resolve_an_ambiguous_interval():
     tracker.reset(Point2D(10.0, 0.0))
     ambiguous = tracker.update(Point2D(10.0, 10.0), 0.4)
     assert ambiguous.status is ProgressStatus.AMBIGUOUS
-    resolved = tracker.update(Point2D(10.0, 2.0), 0.1)
+    resolved = tracker.update(Point2D(19.0, 0.0), 0.1)
     assert resolved.status is ProgressStatus.TRACKING
-    assert resolved.progress_delta == pytest.approx(2.0)
+    assert resolved.progress_delta == pytest.approx(9.0)
 
 
 def test_rejected_teleport_does_not_accumulate_time(tracker):

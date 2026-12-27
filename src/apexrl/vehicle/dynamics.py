@@ -98,10 +98,7 @@ def step_dynamics(
         config.max_steering_angle,
     )
 
-    acceleration = (
-        throttle_input * config.max_acceleration
-        - brake_input * config.max_braking
-    )
+    acceleration = throttle_input * config.max_acceleration - brake_input * config.max_braking
     new_x = state.x + state.speed * cos(state.heading) * dt
     new_y = state.y + state.speed * sin(state.heading) * dt
     heading_rate = state.speed / config.wheelbase * tan(state.steering_angle)

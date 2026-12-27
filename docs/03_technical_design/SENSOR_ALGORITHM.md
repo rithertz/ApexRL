@@ -82,7 +82,7 @@ The reported distance is \(t\), clamped to \([0,R_{max}]\) only for tolerance-si
 
 ## 4. Parallel and collinear cases
 
-The denominator \(d\times e\) is considered parallel when its absolute value is within the configured tolerance scaled consistently with segment length.
+Parallel classification uses a floating-point roundoff threshold scaled by segment length, not the geometric distance tolerance. This prevents a shallow segment that crosses the ray from being incorrectly treated as collinear merely because both endpoints lie within the distance tolerance. Opposite signed endpoint offsets identify a crossing and force the parametric intersection solution.
 
 For parallel lines:
 - If the perpendicular distance from the segment to the ray line exceeds tolerance, there is no intersection.

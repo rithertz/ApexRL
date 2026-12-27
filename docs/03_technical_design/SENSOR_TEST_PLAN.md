@@ -65,7 +65,7 @@ Test the low-level ray/segment intersection helper with exact cases:
 - Collinear segment containing the origin.
 - Collinear segment entirely behind the origin.
 - Degenerate segment handling according to the helper's documented contract.
-- Near-parallel cases around the numerical tolerance.
+- Near-parallel segments that cross the ray with both endpoints inside the distance tolerance; the true crossing point must be returned.\n- Reversed endpoint order for a shallow crossing.\n- Near-parallel segments on one side of the ray, under the documented tolerant-collinearity policy.
 
 ## 5. Track boundary measurement tests
 
@@ -93,7 +93,7 @@ Verify:
 - Every distance is finite and within [0, max_range].
 - Hit readings contain valid hit details.
 - No-hit readings use max_range and contain no hit details.
-- Hit point equals origin plus direction multiplied by hit distance within tolerance.
+- Hit point equals origin plus direction multiplied by hit distance within tolerance.\n- A reading with a hit point inconsistent with its origin, direction and distance is rejected.
 - Boundary identity is either left or right.
 - Segment index is valid for the selected boundary.
 - Returned reading collections and result objects are immutable.

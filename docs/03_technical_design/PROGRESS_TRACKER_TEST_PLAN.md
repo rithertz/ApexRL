@@ -2,7 +2,7 @@
 
 **Status:** Proposed verification plan\
 **Targets:** `tests/track/test_progress_config.py`,
-`tests/track/test_progress.py`
+`tests/track/test_progress_state.py`, `tests/track/test_progress_tracker.py`
 
 ## 1. Test principles
 
