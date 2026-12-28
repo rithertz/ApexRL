@@ -95,8 +95,7 @@ class RaySensor:
 
                     distance_delta = candidate[0] - best[0]
                     if distance_delta < -self._config.tolerance or (
-                        abs(distance_delta) <= self._config.tolerance
-                        and candidate[1:3] < best[1:3]
+                        abs(distance_delta) <= self._config.tolerance and candidate[1:3] < best[1:3]
                     ):
                         best = candidate
 
