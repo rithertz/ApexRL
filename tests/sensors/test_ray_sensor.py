@@ -84,9 +84,11 @@ def test_no_hit_uses_max_range_and_no_metadata(square_track):
 
 
 def test_sensor_can_measure_the_right_boundary(square_track):
-    sensor = RaySensor(RaySensorConfig(ray_angles=(-pi / 2,)))
+    # RaySensorConfig requires one forward-facing ray in every configuration.
+    sensor = RaySensor(RaySensorConfig(ray_angles=(0.0, -pi / 2)))
 
-    (reading,) = sensor.measure(square_track, VehicleState(x=10.0, y=0.0))
+    readings = sensor.measure(square_track, VehicleState(x=10.0, y=0.0))
+    reading = readings[1]
 
     assert reading.hit
     assert reading.hit_details is not None
@@ -95,9 +97,11 @@ def test_sensor_can_measure_the_right_boundary(square_track):
 
 
 def test_measurement_includes_closing_boundary_segments(square_track):
-    sensor = RaySensor(RaySensorConfig(ray_angles=(pi,)))
+    # Keep the required forward ray and inspect the rear-facing ray.
+    sensor = RaySensor(RaySensorConfig(ray_angles=(0.0, pi)))
 
-    (reading,) = sensor.measure(square_track, VehicleState(x=10.0, y=10.0))
+    readings = sensor.measure(square_track, VehicleState(x=10.0, y=10.0))
+    reading = readings[1]
 
     assert reading.hit
     assert reading.hit_details is not None
