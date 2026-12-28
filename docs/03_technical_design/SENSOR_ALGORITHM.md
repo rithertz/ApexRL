@@ -110,10 +110,10 @@ Collect valid hits from all segments of both boundaries.
 
 Select by:
 1. Smallest distance along the ray.
-2. Boundary order: left before right only when distances are equal within tolerance.
+2. Boundary order: left before right only when computed distances are exactly equal.
 3. Lowest segment index within the selected boundary.
 
-The secondary rules exist only to make diagnostics reproducible at shared vertices or coincident boundary geometry. They must not move the reported hit away from the nearest geometric location.
+The secondary rules exist only to make diagnostics reproducible at shared vertices or coincident boundary geometry. A farther hit must never replace a nearer hit merely because the distance difference is within the geometric tolerance.
 
 If two hits are within tolerance of the same shared vertex, they are physically equivalent. Returning either adjacent segment's identity is acceptable only if the tie-break is deterministic.
 
