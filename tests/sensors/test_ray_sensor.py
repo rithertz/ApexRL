@@ -83,10 +83,10 @@ def test_no_hit_uses_max_range_and_no_metadata(square_track):
     assert reading.hit_details is None
 
 
-def test_both_boundaries_are_considered_for_every_ray(square_track):
-    sensor = RaySensor(RaySensorConfig(ray_angles=(pi,)))
+def test_sensor_can_measure_the_right_boundary(square_track):
+    sensor = RaySensor(RaySensorConfig(ray_angles=(-pi / 2,)))
 
-    (reading,) = sensor.measure(square_track, VehicleState(x=10.0, y=10.0))
+    (reading,) = sensor.measure(square_track, VehicleState(x=10.0, y=0.0))
 
     assert reading.hit
     assert reading.hit_details is not None
@@ -146,3 +146,11 @@ def test_sensor_instances_keep_independent_configuration(square_track):
 
     assert short.measure(square_track, state)[0].distance == 2.0
     assert long.measure(square_track, state)[0].distance == pytest.approx(5.0)
+
+def test_hit_exactly_at_maximum_range_is_still_a_hit(square_track):
+    sensor = RaySensor(RaySensorConfig(ray_angles=(0.0,), max_range=5.0))
+
+    (reading,) = sensor.measure(square_track, VehicleState(x=10.0, y=10.0))
+
+    assert reading.hit
+    assert reading.distance == pytest.approx(5.0)

@@ -5,6 +5,7 @@ from apexrl.sensors.ray_intersection import (
     intersect_ray_segment,
 )
 from apexrl.sensors.ray_sensor_config import RaySensorConfig
+from apexrl.sensors.ray_sensor import RaySensor
 from apexrl.sensors.ray_sensor_models import (
     BoundarySide,
     RangeReading,
@@ -16,6 +17,7 @@ __all__ = [
     "RangeReading",
     "RayHit",
     "RaySegmentIntersection",
+    "RaySensor",
     "RaySensorConfig",
     "intersect_ray_segment",
 ]
