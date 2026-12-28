@@ -1,4 +1,4 @@
-"""Integration tests for complete ApexRL ray sensor measurements."""
+""""Integration tests for complete ApexRL ray sensor measurements."""
 
 from dataclasses import FrozenInstanceError
 from math import pi
@@ -128,9 +128,10 @@ def test_measure_rejects_invalid_track_type(track):
 @pytest.mark.parametrize("state", [None, object()])
 def test_measure_rejects_invalid_vehicle_state_type(state):
     with pytest.raises(TypeError, match="VehicleState"):
-        RaySensor().measure(Track.from_centerline((
-            Point2D(0, 0), Point2D(20, 0), Point2D(20, 20), Point2D(0, 20)
-        )), state)
+        RaySensor().measure(
+            Track.from_centerline((Point2D(0, 0), Point2D(20, 0), Point2D(20, 20), Point2D(0, 20))),
+            state,
+        )
 
 
 def test_sensor_rejects_invalid_configuration_type():
@@ -145,6 +146,7 @@ def test_sensor_instances_keep_independent_configuration(square_track):
 
     assert short.measure(square_track, state)[0].distance == 2.0
     assert long.measure(square_track, state)[0].distance == pytest.approx(5.0)
+
 
 def test_hit_exactly_at_maximum_range_is_still_a_hit(square_track):
     sensor = RaySensor(RaySensorConfig(ray_angles=(0.0,), max_range=5.0))
