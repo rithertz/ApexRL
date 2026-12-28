@@ -95,15 +95,14 @@ def test_sensor_can_measure_the_right_boundary(square_track):
 
 
 def test_measurement_includes_closing_boundary_segments(square_track):
-    sensor = RaySensor(RaySensorConfig(ray_angles=(pi / 2,)))
+    sensor = RaySensor(RaySensorConfig(ray_angles=(pi,)))
 
     (reading,) = sensor.measure(square_track, VehicleState(x=10.0, y=10.0))
 
     assert reading.hit
     assert reading.hit_details is not None
-    assert reading.hit_details.segment_index in range(
-        len(square_track.left_boundary)
-    )
+    assert reading.hit_details.boundary == "left"
+    assert reading.hit_details.segment_index == len(square_track.left_boundary) - 1
 
 
 def test_equal_inputs_produce_identical_measurements(square_track):
