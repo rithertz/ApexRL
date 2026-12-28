@@ -93,9 +93,12 @@ class RaySensor:
                         best = candidate
                         continue
 
-                    distance_delta = candidate[0] - best[0]
-                    if distance_delta < -self._config.tolerance or (
-                        abs(distance_delta) <= self._config.tolerance and candidate[1:3] < best[1:3]
+                    # Always preserve the geometrically nearest distance.
+                    # Deterministic identity tie-breaking applies only when
+                    # distances are exactly equal; tolerance must not let a
+                    # farther boundary replace a nearer one.
+                    if candidate[0] < best[0] or (
+                        candidate[0] == best[0] and candidate[1:3] < best[1:3]
                     ):
                         best = candidate
 
