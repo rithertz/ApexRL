@@ -1,82 +1,33 @@
-
 # Projection Debugger
 
 ## Purpose
+The Projection Debugger is a standalone interactive development tool for inspecting centreline projection. It visualizes a world-space query point and its geometric projections onto track centreline segments.
 
-The Projection Debugger is an interactive development tool for inspecting
-ApexRL centreline projection behaviour.
-
-It visualises the relationship between a world-space query position and
-its geometric projections onto the track centreline.
-
-It is not part of the RL observation pipeline or vehicle dynamics.
+It is distinct from the simulator visualization primitives. It does not advance racing physics and is not part of the RL observation pipeline.
 
 ## Architecture
+- `DebugCamera`: debugger-specific coordinate mapping.
+- `ProjectionDebugRenderer`: track and projection diagnostics.
+- `ProjectionDebugger`: input, debug position and application loop.
+- `Track.project_candidates()`: sorted geometric candidates.
+- `Track.project()`: nearest geometric projection.
 
-- DebugCamera: maps world-space coordinates into a dedicated viewport.
-- ProjectionDebugRenderer: renders track geometry and projection diagnostics.
-- ProjectionDebugger: handles input, debug position and application loop.
-- Track.project_candidates(): supplies sorted projection candidates.
-- Track.project(): supplies the nearest geometric projection.
+The simulator visualization uses `visualization.Camera` and `visualization.drawing`; it does not depend on the debugger's loop.
 
-## Coordinate conventions
+## Coordinate Conventions
+World +X right, +Y up; screen +X right, +Y down; metres and radians internally; aspect ratio preserved.
 
-- World X increases right.
-- World Y increases up.
-- World coordinates are measured in metres.
-- Screen X increases right.
-- Screen Y increases down.
-- Camera scaling preserves world aspect ratio.
+## Visual Elements
+Blue: query point. Green: nearest projection. Purple: alternatives. Yellow: selected segment. Red: separation vector. Grey: centreline/vertices. White: boundaries.
 
-## Visual elements
+## Candidate Display and Controls
+Two nearest alternatives are shown by default. C toggles alternatives; A shows all candidates; H toggles controls; WASD moves query point; Shift increases movement speed; R resets; Esc exits. Nearest projection remains independently visible.
 
-| Element | Meaning |
-|---|---|
-| Blue | Debug vehicle position |
-| Green | Nearest centreline projection |
-| Purple | Alternative segment projections |
-| Yellow | Selected centreline segment |
-| Red | Euclidean separation vector |
-| Grey | Centreline and reference vertices |
-| White | Track boundaries |
+## Limitations
+The debug point is not a simulated vehicle. No dynamics are applied. Projection is stateless; nearest geometric projection may not equal temporally consistent progress. Candidate distance gaps are diagnostics, not definitive ambiguity classifications. The debugger uses a deterministic demonstration track.
 
-## Candidate display
+## Relationship to Simulator Visualization
+See `VISUALIZATION_SYSTEM.md` for camera and read-only drawing primitives: track, vehicle, trajectory, Pure Pursuit target and sensor rays. Those primitives do not constitute the main interactive racing application. A dedicated application loop, keyboard control and telemetry remain roadmap work.
 
-The debugger displays the two nearest alternative candidates by default.
-
-The C key toggles alternative projections.
-
-The A key switches between the nearest alternatives and all alternatives.
-
-The nearest projection is always displayed independently.
-
-## Controls
-
-| Key | Action |
-|---|---|
-| WASD | Move debug vehicle |
-| Shift | Increase movement speed |
-| R | Reset debug vehicle |
-| C | Toggle alternatives |
-| A | Show all candidates |
-| H | Toggle controls |
-| Esc | Exit |
-
-## Important limitations
-
-- The debug point is not a simulated vehicle.
-- No vehicle dynamics are applied.
-- Projection is stateless.
-- The nearest geometric projection is not necessarily the correct
-  temporally consistent racing progress.
-- Candidate distance gaps are diagnostic indicators, not definitive
-  ambiguity classifications.
-- The debugger uses a deterministic demonstration track.
-
-## Future extensions
-
-- Configurable track selection.
-- Mouse-based vehicle placement.
-- Projection seam and corner test scenarios.
-- Stateful progress tracker visualisation.
-- Vehicle heading and sensor visualisation.
+## Future Extensions
+Configurable tracks, mouse query placement, seam/corner scenarios and stateful progress overlays.
