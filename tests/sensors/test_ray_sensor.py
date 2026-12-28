@@ -1,4 +1,4 @@
-""""Integration tests for complete ApexRL ray sensor measurements."""
+"""Integration tests for complete ApexRL ray sensor measurements."""
 
 from dataclasses import FrozenInstanceError
 from math import pi
