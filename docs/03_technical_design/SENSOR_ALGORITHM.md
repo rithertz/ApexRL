@@ -1,6 +1,6 @@
 # ApexRL — Ray Sensor Measurement Algorithm
 
-**Status:** Specification for the next implementation increment  
+**Status:** Implemented in `src/apexrl/sensors/ray_sensor.py`; regression coverage in `tests/sensors/test_ray_sensor.py`  
 **Implementation target:** \`src/apexrl/sensors/\`  
 **Related design:** \`SENSOR_SYSTEM_DESIGN.md\`
 

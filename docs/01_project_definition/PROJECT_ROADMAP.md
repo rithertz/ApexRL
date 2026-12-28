@@ -33,7 +33,7 @@ Tasks:
 - [x] Define and implement vehicle state, configuration and kinematic bicycle dynamics.
 - [x] Define and implement validated closed-track geometry and derived boundaries.
 - [x] Implement stateless projection and stateful progress tracking.
-- [x] Specify ray sensors and implement configuration, result models and ray/segment intersection primitives.
+- [x] Specify and implement stateless ray measurement orchestration across both track boundaries.
 - [ ] Define observation space.
 - [ ] Define continuous action space.
 - [ ] Design reward function.
