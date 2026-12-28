@@ -23,17 +23,17 @@ specific deliverables and completion criteria.
 - [x] Push repository to GitHub.
 - [x] Add teammate as collaborator.
 
-### Phase 1 — Technical Planning and Specification
+### Phase 1 — Technical Foundations
 
-**Target:** Late December 2026 – Early January 2027
+**Status:** Core foundations implemented; integration design continues
 
 Tasks:
 
 - [ ] Finalize project roadmap.
-- [ ] Define vehicle dynamics and motion equations.
-- [ ] Define track representation and geometry.
-- [ ] Define track boundaries and progress calculation.
-- [ ] Design ray-based sensor system.
+- [x] Define and implement vehicle state, configuration and kinematic bicycle dynamics.
+- [x] Define and implement validated closed-track geometry and derived boundaries.
+- [x] Implement stateless projection and stateful progress tracking.
+- [x] Specify and implement stateless ray measurement orchestration across both track boundaries.
 - [ ] Define observation space.
 - [ ] Define continuous action space.
 - [ ] Design reward function.
@@ -208,6 +208,6 @@ Completion criteria:
 
 ## 6. Current Project Status
 
-**Phase 0 completed. Phase 1 in progress.**
+**Phase 0 completed. Phase 1 foundations implemented; sensor orchestration and simulator integration remain in progress.**
 
-The next priority is finalizing the technical specification before substantial simulator implementation.
+The next priority is to complete and validate the ray-sensor measurement component, then integrate vehicle, track, progress and sensing into a headless fixed-step simulator before Gymnasium environment development.

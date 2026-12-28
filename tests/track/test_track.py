@@ -232,3 +232,155 @@ def test_track_boundary_orientation_is_counterclockwise(square_track):
 
     assert signed_polygon_area(square_track.left_boundary) > 0.0
     assert signed_polygon_area(square_track.right_boundary) > 0.0
+
+
+# ---------------------------------------------------------------------------
+# Track containment
+# ---------------------------------------------------------------------------
+
+
+def test_track_contains_point_on_centerline(square_track):
+    assert square_track.contains_point(Point2D(0.0, 10.0))
+
+
+def test_track_contains_point_in_drivable_area_near_inner_boundary(square_track):
+    assert square_track.contains_point(Point2D(1.5, 10.0))
+
+
+def test_track_contains_point_in_drivable_area_near_outer_boundary(square_track):
+    assert square_track.contains_point(Point2D(21.5, 10.0))
+
+
+def test_track_does_not_contain_point_inside_inner_boundary(square_track):
+    assert not square_track.contains_point(Point2D(10.0, 10.0))
+
+
+def test_track_does_not_contain_point_outside_outer_boundary(square_track):
+    assert not square_track.contains_point(Point2D(23.0, 10.0))
+
+
+def test_track_contains_point_exactly_on_inner_boundary(square_track):
+    assert square_track.contains_point(Point2D(2.0, 10.0))
+
+
+def test_track_contains_point_exactly_on_outer_boundary(square_track):
+    assert square_track.contains_point(Point2D(22.0, 10.0))
+
+
+def test_track_contains_point_just_outside_outer_boundary_within_tolerance(
+    square_track,
+):
+    assert square_track.contains_point(
+        Point2D(22.005, 10.0),
+        tolerance=0.01,
+    )
+
+
+def test_track_rejects_point_beyond_outer_boundary_tolerance(square_track):
+    assert not square_track.contains_point(
+        Point2D(22.02, 10.0),
+        tolerance=0.01,
+    )
+
+
+def test_track_uses_configured_geometry_tolerance_by_default(square_points):
+    config = TrackConfig(
+        track_width=4.0,
+        geometry_tolerance=0.01,
+    )
+    track = Track.from_centerline(square_points, config=config)
+
+    assert track.contains_point(Point2D(22.005, 10.0))
+
+
+def test_explicit_containment_tolerance_overrides_configuration(square_points):
+    config = TrackConfig(
+        track_width=4.0,
+        geometry_tolerance=0.01,
+    )
+    track = Track.from_centerline(square_points, config=config)
+
+    assert not track.contains_point(
+        Point2D(22.005, 10.0),
+        tolerance=0.001,
+    )
+
+
+def test_track_contains_point_inside_outer_boundary_but_outside_inner_boundary(
+    square_track,
+):
+    result = square_track.contains_point(Point2D(1.0, 10.0))
+
+    assert result is True
+
+
+def test_track_containment_returns_boolean(square_track):
+    result = square_track.contains_point(Point2D(0.0, 10.0))
+
+    assert isinstance(result, bool)
+
+
+# ---------------------------------------------------------------------------
+# Track containment edge cases
+# ---------------------------------------------------------------------------
+
+
+def test_track_containment_rejects_invalid_point(square_track):
+    with pytest.raises(TypeError):
+        square_track.contains_point((10.0, 10.0))
+
+
+@pytest.mark.parametrize(
+    "tolerance",
+    [
+        -0.001,
+        float("inf"),
+        float("-inf"),
+        float("nan"),
+        True,
+        "0.01",
+    ],
+)
+def test_track_containment_rejects_invalid_tolerance(square_track, tolerance):
+    with pytest.raises(ValueError):
+        square_track.contains_point(
+            Point2D(0.0, 10.0),
+            tolerance=tolerance,
+        )
+
+
+def test_track_containment_uses_euclidean_corner_tolerance(square_track):
+    # Distance from the outer bottom-left corner (-2, -2) is 0.01 m.
+    point = Point2D(-2.006, -2.008)
+
+    assert square_track.contains_point(point, tolerance=0.011)
+
+
+def test_track_containment_rejects_point_beyond_corner_tolerance(square_track):
+    point = Point2D(-2.012, -2.016)
+
+    assert not square_track.contains_point(point, tolerance=0.01)
+
+
+def test_track_containment_handles_bevelled_outer_boundary(square_points):
+    config = TrackConfig(
+        track_width=4.0,
+        max_miter_ratio=1.1,
+    )
+    track = Track.from_centerline(square_points, config=config)
+
+    assert len(track.left_boundary) != len(track.right_boundary)
+
+    # This point lies inside the outer boundary and outside the inner one.
+    assert track.contains_point(Point2D(21.0, 1.0))
+
+
+def test_track_containment_handles_bevelled_corner_boundary(square_points):
+    config = TrackConfig(
+        track_width=4.0,
+        max_miter_ratio=1.1,
+    )
+    track = Track.from_centerline(square_points, config=config)
+
+    # The bottom-right outer bevel joins (22, 0) and (20, -2).
+    assert track.contains_point(Point2D(21.0, -1.0))

@@ -176,7 +176,12 @@ class ProgressTracker:
         self._validate_dt(dt)
 
         elapsed = self._elapsed_since_accepted + float(dt)
+        if not isfinite(elapsed):
+            raise ValueError("dt produces a non-finite elapsed tracking interval.")
+
         max_movement = self.config.max_speed * elapsed + self.config.movement_tolerance
+        if not isfinite(max_movement):
+            raise ValueError("dt produces a non-finite movement plausibility bound.")
 
         # A displacement of half a lap or more cannot be uniquely
         # interpreted using wrapped centreline progress.
@@ -481,5 +486,11 @@ class ProgressTracker:
 
     @staticmethod
     def _validate_dt(dt: float) -> None:
-        if isinstance(dt, bool) or not isinstance(dt, Real) or not isfinite(dt) or dt <= 0.0:
+        if isinstance(dt, bool) or not isinstance(dt, Real):
+            raise ValueError("dt must be a finite positive number.")
+        try:
+            numeric_dt = float(dt)
+        except (OverflowError, TypeError, ValueError) as error:
+            raise ValueError("dt must be a finite positive number.") from error
+        if not isfinite(numeric_dt) or numeric_dt <= 0.0:
             raise ValueError("dt must be a finite positive number.")

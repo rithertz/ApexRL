@@ -8,6 +8,8 @@ from typing import TYPE_CHECKING
 
 from apexrl.track.geometry import (
     Point2D,
+    PointPolygonClassification,
+    classify_point_in_polygon,
     cross,
     distance,
     dot,
@@ -432,6 +434,48 @@ class Track:
         object.__setattr__(instance, "config", config)
 
         return instance
+
+    def contains_point(
+        self,
+        point: Point2D,
+        *,
+        tolerance: float | None = None,
+    ) -> bool:
+        """Return whether a point lies within the drivable track area.
+
+        The drivable area is bounded by the inner (left) and outer
+        (right) track boundaries. Points on either boundary, including
+        points within the specified tolerance, are considered contained.
+
+        Args:
+            point: Query position in world coordinates.
+            tolerance: Non-negative Euclidean boundary tolerance.
+                Defaults to the track's geometry tolerance.
+
+        Returns:
+            True if the point is in the drivable area or within the
+            tolerance of either boundary; otherwise False.
+        """
+
+        if tolerance is None:
+            tolerance = self.config.geometry_tolerance
+
+        outer_classification = classify_point_in_polygon(
+            point,
+            self.right_boundary,
+            tolerance=tolerance,
+        )
+
+        if outer_classification is PointPolygonClassification.OUTSIDE:
+            return False
+
+        inner_classification = classify_point_in_polygon(
+            point,
+            self.left_boundary,
+            tolerance=tolerance,
+        )
+
+        return inner_classification is not PointPolygonClassification.INSIDE
 
     def project_candidates(
         self,

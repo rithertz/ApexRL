@@ -1,7 +1,7 @@
 # ApexRL Track System — Technical Specification
 
 **Document:** `docs/03_technical_design/TRACK_SYSTEM.md`
-**Status:** Initial design specification
+**Status:** Living technical specification; geometry, projection, and progress tracking implemented
 **Scope:** Track geometry, boundaries, projection, progress, checkpoints and procedural generation
 **Units:** Metres and radians
 
@@ -248,7 +248,7 @@ from either side of the seam can still be distinguished.
 Projection is stateless. It must not infer lap completion or decide
 whether a vehicle moved forwards or backwards.
 
-The future progress tracker will consume projection candidates and use
+The implemented `ProgressTracker` consumes projection candidates and uses
 previous accepted progress, movement constraints, and lap state to select
 a temporally consistent projection.
 
@@ -477,7 +477,7 @@ tests/track/
     test_geometry.py
     test_track.py
     test_projection.py
-    test_progress.py
+    test_progress_tracker.py
     test_checkpoints.py
     test_generation.py
 ```

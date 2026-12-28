@@ -1,8 +1,8 @@
 # ApexRL --- Progress Tracker Test Plan
 
-**Status:** Proposed verification plan\
+**Status:** Regression suite implemented; local verification and GitHub Actions CI passed (527 tests)
 **Targets:** `tests/track/test_progress_config.py`,
-`tests/track/test_progress.py`
+`tests/track/test_progress_state.py`, `tests/track/test_progress_tracker.py`
 
 ## 1. Test principles
 
@@ -112,7 +112,7 @@ returns `REJECTED`. - Rejected updates preserve accepted state. -
 Elapsed time does not accumulate after rejection. - Repeated samples at
 a teleported position remain rejected rather than becoming valid as time
 passes. - Explicit reset recovers after teleportation. - Invalid `dt`
-values (zero, negative, NaN, infinity, boolean, string) raise
+values (zero, negative, NaN, infinity, boolean, string and overflow-sized values) raise
 `ValueError`. - Update before reset raises `RuntimeError`.
 
 ## 10. State and isolation tests
@@ -136,7 +136,7 @@ Pygame and RL packages.
 
 ## 12. Acceptance criteria
 
-The subsystem is ready for downstream integration when: 1. All
+The subsystem passed its implementation checkpoint in commit `09a190d`. The following criteria define ongoing regression acceptance: 1. All
 configuration and progress tests pass. 2. Ruff passes for source and
 tests. 3. The full repository test suite passes. 4. Forward/reverse seam
 tests pass. 5. Ambiguous samples cannot corrupt accepted state. 6.

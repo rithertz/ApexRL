@@ -1,6 +1,6 @@
 # ApexRL --- Stateful Progress Tracker Design
 
-**Status:** Proposed design; implementation not yet started\
+**Status:** Implemented; see `src/apexrl/track/progress_tracker.py` and `tests/track/test_progress_tracker.py`\
 **Baseline:** Repository commit `b38bc49`\
 **Implementation package:** `src/apexrl/track/`
 
@@ -39,7 +39,7 @@ The tracker depends only on the existing `Track`, `Point2D` and
 `TrackProjection` contracts. It must not import `Vehicle`,
 `VehicleState`, Pygame, Gymnasium, NumPy or Stable-Baselines3.
 
-Proposed additions:
+Implemented modules:
 
 ``` text
 src/apexrl/track/
@@ -48,7 +48,7 @@ src/apexrl/track/
 
 tests/track/
     test_progress_config.py
-    test_progress.py
+    test_progress_state.py\n    test_progress_tracker.py
 ```
 
 Add modules only when their contracts are ready. Do not create
@@ -152,7 +152,7 @@ immutable state snapshot.
 
 ## 7. Progress state contract
 
-Proposed immutable `ProgressState` fields:
+Implemented immutable `ProgressState` fields:
 
   -----------------------------------------------------------------------
   Field                               Meaning
@@ -294,7 +294,7 @@ segment indices/headings differ, but they may represent the same route
 location.
 
 For ambiguity analysis only, treat candidates whose unwrapped route
-positions differ by less than `ambiguity_progress_separation` as locally
+positions differ by no more than `track.config.geometry_tolerance` as locally
 equivalent. Keep the best-scoring representative. This grouping must not
 modify `Track.project_candidates()`.
 
@@ -370,7 +370,7 @@ validation style of `TrackConfig`.
   `movement_tolerance`                                    0.25 m Allowance in movement
                                                                  plausibility gates
 
-  `distance_weight`                                         0.25 Geometric distance
+  `distance_weight`                                         1.0 Geometric distance
                                                                  weight in candidate
                                                                  score
 
@@ -414,7 +414,7 @@ ambiguous or rejected samples. 5. Keep off-track detection, checkpoint
 validation, lap completion and reward policy separate. 6. Reset the
 tracker after respawn/teleport.
 
-## 16. Implementation sequence
+## 16. Implementation sequence (completed)
 
 1.  Implement and test `ProgressConfig`.
 2.  Implement direction/status enums and immutable `ProgressState`.

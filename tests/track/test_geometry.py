@@ -4,7 +4,9 @@ import pytest
 
 from apexrl.track.geometry import (
     Point2D,
+    PointPolygonClassification,
     add,
+    classify_point_in_polygon,
     closest_point_on_segment,
     cross,
     distance,
@@ -249,3 +251,344 @@ def test_signed_area_rejects_too_few_vertices():
 def test_signed_area_rejects_non_tuple_input():
     with pytest.raises(TypeError):
         signed_polygon_area([Point2D(0.0, 0.0), Point2D(1.0, 0.0), Point2D(0.0, 1.0)])
+
+
+# ---------------------------------------------------------------------------
+# Point-in-polygon classification
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def square_polygon():
+    """A 10 m by 10 m counterclockwise square."""
+    return (
+        Point2D(0.0, 0.0),
+        Point2D(10.0, 0.0),
+        Point2D(10.0, 10.0),
+        Point2D(0.0, 10.0),
+    )
+
+
+@pytest.fixture
+def concave_polygon():
+    """A counterclockwise L-shaped polygon."""
+    return (
+        Point2D(0.0, 0.0),
+        Point2D(10.0, 0.0),
+        Point2D(10.0, 3.0),
+        Point2D(3.0, 3.0),
+        Point2D(3.0, 10.0),
+        Point2D(0.0, 10.0),
+    )
+
+
+def test_polygon_classification_inside_convex_polygon(square_polygon):
+    result = classify_point_in_polygon(Point2D(5.0, 5.0), square_polygon)
+
+    assert result is PointPolygonClassification.INSIDE
+
+
+@pytest.mark.parametrize(
+    "point",
+    [
+        Point2D(15.0, 5.0),
+        Point2D(-5.0, 5.0),
+        Point2D(5.0, 15.0),
+        Point2D(5.0, -5.0),
+    ],
+)
+def test_polygon_classification_outside_convex_polygon(square_polygon, point):
+    result = classify_point_in_polygon(point, square_polygon)
+
+    assert result is PointPolygonClassification.OUTSIDE
+
+
+@pytest.mark.parametrize(
+    "point",
+    [
+        Point2D(0.0, 5.0),
+        Point2D(10.0, 5.0),
+        Point2D(5.0, 0.0),
+        Point2D(5.0, 10.0),
+        Point2D(0.0, 0.0),
+        Point2D(10.0, 0.0),
+        Point2D(10.0, 10.0),
+        Point2D(0.0, 10.0),
+    ],
+)
+def test_polygon_classification_on_square_boundary(square_polygon, point):
+    result = classify_point_in_polygon(
+        point,
+        square_polygon,
+        tolerance=0.0,
+    )
+
+    assert result is PointPolygonClassification.BOUNDARY
+
+
+def test_polygon_classification_inside_concave_polygon(concave_polygon):
+    points = (
+        Point2D(1.0, 1.0),
+        Point2D(8.0, 1.0),
+        Point2D(1.0, 8.0),
+    )
+
+    for point in points:
+        assert (
+            classify_point_in_polygon(point, concave_polygon) is PointPolygonClassification.INSIDE
+        )
+
+
+@pytest.mark.parametrize(
+    "point",
+    [
+        Point2D(5.0, 5.0),
+        Point2D(8.0, 8.0),
+        Point2D(4.0, 7.0),
+    ],
+)
+def test_polygon_classification_outside_concave_indentation(
+    concave_polygon,
+    point,
+):
+    result = classify_point_in_polygon(point, concave_polygon)
+
+    assert result is PointPolygonClassification.OUTSIDE
+
+
+@pytest.mark.parametrize(
+    "point",
+    [
+        Point2D(3.0, 5.0),
+        Point2D(5.0, 3.0),
+    ],
+)
+def test_polygon_classification_on_concave_edges(concave_polygon, point):
+    result = classify_point_in_polygon(
+        point,
+        concave_polygon,
+        tolerance=0.0,
+    )
+
+    assert result is PointPolygonClassification.BOUNDARY
+
+
+def test_polygon_classification_on_diagonal_boundary_with_zero_tolerance():
+    polygon = (
+        Point2D(0.0, 0.0),
+        Point2D(4.0, 4.0),
+        Point2D(0.0, 8.0),
+    )
+
+    result = classify_point_in_polygon(
+        Point2D(2.0, 2.0),
+        polygon,
+        tolerance=0.0,
+    )
+
+    assert result is PointPolygonClassification.BOUNDARY
+
+
+@pytest.mark.parametrize(
+    ("point", "expected"),
+    [
+        (Point2D(5.0, 0.0005), PointPolygonClassification.BOUNDARY),
+        (Point2D(5.0, 0.0010), PointPolygonClassification.BOUNDARY),
+        (Point2D(5.0, 0.0015), PointPolygonClassification.INSIDE),
+        (Point2D(5.0, -0.0015), PointPolygonClassification.OUTSIDE),
+    ],
+)
+def test_polygon_classification_respects_euclidean_tolerance(
+    square_polygon,
+    point,
+    expected,
+):
+    result = classify_point_in_polygon(
+        point,
+        square_polygon,
+        tolerance=0.001,
+    )
+
+    assert result is expected
+
+
+def test_polygon_classification_uses_euclidean_distance_near_vertex(
+    square_polygon,
+):
+    # Distance from the lower-left vertex is exactly 0.0005 m.
+    point = Point2D(-0.0003, -0.0004)
+
+    result = classify_point_in_polygon(
+        point,
+        square_polygon,
+        tolerance=0.001,
+    )
+
+    assert result is PointPolygonClassification.BOUNDARY
+
+
+def test_polygon_classification_point_beyond_vertex_tolerance(square_polygon):
+    point = Point2D(-0.0012, -0.0016)
+
+    result = classify_point_in_polygon(
+        point,
+        square_polygon,
+        tolerance=0.001,
+    )
+
+    assert result is PointPolygonClassification.OUTSIDE
+
+
+def test_polygon_classification_accepts_zero_tolerance(square_polygon):
+    result = classify_point_in_polygon(
+        Point2D(5.0, 5.0),
+        square_polygon,
+        tolerance=0.0,
+    )
+
+    assert result is PointPolygonClassification.INSIDE
+
+
+def test_polygon_classification_is_independent_of_winding(square_polygon):
+    clockwise_polygon = tuple(reversed(square_polygon))
+
+    points = (
+        Point2D(5.0, 5.0),
+        Point2D(15.0, 5.0),
+        Point2D(0.0, 5.0),
+    )
+
+    for point in points:
+        ccw_result = classify_point_in_polygon(point, square_polygon)
+        cw_result = classify_point_in_polygon(point, clockwise_polygon)
+
+        assert ccw_result is cw_result
+
+
+def test_polygon_classification_handles_closing_edge(square_polygon):
+    point = Point2D(0.0, 5.0)
+
+    result = classify_point_in_polygon(
+        point,
+        square_polygon,
+        tolerance=0.0,
+    )
+
+    assert result is PointPolygonClassification.BOUNDARY
+
+
+def test_polygon_classification_is_deterministic(square_polygon):
+    point = Point2D(5.0, 5.0)
+
+    results = [classify_point_in_polygon(point, square_polygon) for _ in range(10)]
+
+    assert all(result is PointPolygonClassification.INSIDE for result in results)
+
+
+@pytest.mark.parametrize(
+    ("point", "expected"),
+    [
+        (Point2D(5.0, 5.0), PointPolygonClassification.INSIDE),
+        (Point2D(15.0, 5.0), PointPolygonClassification.OUTSIDE),
+        (Point2D(0.0, 5.0), PointPolygonClassification.BOUNDARY),
+    ],
+)
+def test_polygon_classification_is_translation_invariant(
+    square_polygon,
+    point,
+    expected,
+):
+    translation = Point2D(1000.0, -2000.0)
+
+    translated_polygon = tuple(add(vertex, translation) for vertex in square_polygon)
+    translated_point = add(point, translation)
+
+    original_result = classify_point_in_polygon(
+        point,
+        square_polygon,
+    )
+    translated_result = classify_point_in_polygon(
+        translated_point,
+        translated_polygon,
+    )
+
+    assert original_result is expected
+    assert translated_result is expected
+
+
+@pytest.mark.parametrize(
+    "tolerance",
+    [
+        -1.0,
+        float("nan"),
+        float("inf"),
+        float("-inf"),
+        True,
+        "invalid",
+    ],
+)
+def test_polygon_classification_rejects_invalid_tolerance(
+    square_polygon,
+    tolerance,
+):
+    with pytest.raises(ValueError):
+        classify_point_in_polygon(
+            Point2D(5.0, 5.0),
+            square_polygon,
+            tolerance=tolerance,
+        )
+
+
+def test_polygon_classification_rejects_non_point_query():
+    polygon = (
+        Point2D(0.0, 0.0),
+        Point2D(10.0, 0.0),
+        Point2D(10.0, 10.0),
+    )
+
+    with pytest.raises(TypeError):
+        classify_point_in_polygon((5.0, 5.0), polygon)
+
+
+def test_polygon_classification_rejects_non_tuple_polygon():
+    polygon = [
+        Point2D(0.0, 0.0),
+        Point2D(10.0, 0.0),
+        Point2D(10.0, 10.0),
+    ]
+
+    with pytest.raises(TypeError):
+        classify_point_in_polygon(Point2D(5.0, 5.0), polygon)
+
+
+def test_polygon_classification_rejects_too_few_vertices():
+    polygon = (
+        Point2D(0.0, 0.0),
+        Point2D(10.0, 0.0),
+    )
+
+    with pytest.raises(ValueError):
+        classify_point_in_polygon(Point2D(5.0, 5.0), polygon)
+
+
+def test_polygon_classification_rejects_non_point_vertex():
+    polygon = (
+        Point2D(0.0, 0.0),
+        (10.0, 0.0),
+        Point2D(10.0, 10.0),
+    )
+
+    with pytest.raises(TypeError):
+        classify_point_in_polygon(Point2D(5.0, 5.0), polygon)
+
+
+def test_polygon_classification_rejects_degenerate_edge():
+    polygon = (
+        Point2D(0.0, 0.0),
+        Point2D(10.0, 0.0),
+        Point2D(10.0, 0.0),
+        Point2D(0.0, 10.0),
+    )
+
+    with pytest.raises(ValueError):
+        classify_point_in_polygon(Point2D(5.0, 5.0), polygon)

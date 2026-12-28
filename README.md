@@ -1,46 +1,49 @@
-﻿# ApexRL
+# ApexRL
 
 **Learning Autonomous Racing Through Deep Reinforcement Learning in 2D Simulated Environments**
 
-ApexRL is a research and engineering project focused on developing an autonomous racing agent using Deep Reinforcement Learning.
+ApexRL is a two-person academic research and engineering project investigating autonomous racing with Deep Reinforcement Learning. The intended system combines a custom top-down 2D racing simulator, a kinematic vehicle model, track-relative sensing, a Gymnasium environment and PPO-based learning.
 
-The project features a custom 2D racing simulator, vehicle dynamics, sensor-based observations, reinforcement learning and experimental evaluation across different racing circuit configurations.
+## Research objective
 
-## Research Objective
+Investigate how effectively a Deep Reinforcement Learning agent can learn autonomous racing strategies, and how training across diverse track configurations influences generalisation to unseen circuits.
 
-Investigate how effectively Deep Reinforcement Learning agents can learn autonomous driving strategies and how training across diverse track configurations influences generalisation to unseen circuits.
+## Current implementation status
 
-## Core Features
+The repository is being developed incrementally. The following foundations are implemented:
 
-- Custom 2D racing simulator
-- Simplified vehicle dynamics
-- Sensor-based environment observations
-- Gymnasium-compatible RL environment
-- PPO-based autonomous racing agent
-- Hand-designed and procedural tracks
-- Generalisation and robustness experiments
-- Interactive visual demonstration
+- Python 3.12 project structure, dependency configuration and GitHub Actions CI.
+- Immutable vehicle state/control/configuration and deterministic kinematic bicycle dynamics.
+- Validated closed-track geometry and derived boundaries.
+- Stateless centreline projection with candidate preservation.
+- Stateful progress tracking with forward/reverse progress, seam continuity, ambiguity and rejection diagnostics.
+- Ray-sensor configuration, immutable result models and ray/segment intersection geometry.
 
-## Technology Stack
+The complete ray-sensor orchestration, integrated racing simulator, Gymnasium environment, PPO training pipeline, procedural track generator and standalone demonstration remain planned work. Specifications describe intended contracts; they do not imply that downstream features are already integrated.
 
-- Python 3.12
-- Pygame-ce
-- NumPy
-- Gymnasium
-- PyTorch
-- Stable-Baselines3
-- Matplotlib
-- TensorBoard
-- Pytest
-- Ruff
+## Technology stack
 
-## Project Status
+Python 3.12, Pygame-ce, NumPy, Gymnasium, PyTorch, Stable-Baselines3, Matplotlib, TensorBoard, Pytest and Ruff.
 
-Currently in the repository initialization and technical planning phase.
+## Repository guide
 
-## Repository Structure
+- `src/apexrl/`: production package.
+- `tests/`: automated tests.
+- `docs/`: project charter, roadmap and technical specifications.
+- `configs/`: environment, track, evaluation and training configuration.
+- `tracks/`: hand-designed and generated track assets.
+- `experiments/`, `results/`, `checkpoints/`, `logs/`: experiment artefacts.
 
-See the `docs/` directory for project documentation and technical specifications.
+See [Project Charter](docs/01_project_definition/PROJECT_CHARTER.md), [Project Roadmap](docs/01_project_definition/PROJECT_ROADMAP.md) and the technical specifications in `docs/03_technical_design/`.
+
+## Development checks
+
+```powershell
+python -m pip install -e ".[dev]"
+ruff format --check .
+ruff check .
+pytest -v
+```
 
 ## Team
 
