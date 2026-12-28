@@ -1,6 +1,6 @@
 # ApexRL --- Progress Tracker Test Plan
 
-**Status:** Regression suite implemented; final CI verification pending
+**Status:** Regression suite implemented; local verification and GitHub Actions CI passed (527 tests)
 **Targets:** `tests/track/test_progress_config.py`,
 `tests/track/test_progress_state.py`, `tests/track/test_progress_tracker.py`
 
