@@ -190,3 +190,60 @@ def test_controller_rejects_invalid_vehicle_configuration():
 def test_controller_rejects_invalid_controller_configuration():
     with pytest.raises(TypeError):
         PurePursuitController(config="invalid")
+
+
+def test_compute_lookahead_target_returns_point(
+    track,
+    controller,
+    initial_state,
+):
+    from apexrl.track.geometry import Point2D
+
+    target = controller.compute_lookahead_target(track, initial_state)
+
+    assert isinstance(target, Point2D)
+
+
+def test_compute_steering_uses_public_lookahead_target(
+    track,
+    controller,
+    initial_state,
+):
+    from math import hypot, sin
+
+    from apexrl.track.geometry import Point2D
+    from apexrl.vehicle.dynamics import normalize_angle
+
+    target = controller.compute_lookahead_target(track, initial_state)
+
+    assert isinstance(target, Point2D)
+
+    dx = target.x - initial_state.x
+    dy = target.y - initial_state.y
+
+    alpha = normalize_angle(atan2(dy, dx) - initial_state.heading)
+
+    expected_angle = atan2(
+        2.0 * 2.5 * sin(alpha),
+        hypot(dx, dy),
+    )
+
+    expected_steering = expected_angle / (pi / 6.0)
+    expected_steering = max(-1.0, min(expected_steering, 1.0))
+
+    actual = controller.compute_steering(track, initial_state)
+
+    assert actual == pytest.approx(expected_steering)
+
+
+def test_compute_lookahead_target_rejects_invalid_track(controller):
+    with pytest.raises(TypeError):
+        controller.compute_lookahead_target("invalid", VehicleState())
+
+
+def test_compute_lookahead_target_rejects_invalid_state(
+    track,
+    controller,
+):
+    with pytest.raises(TypeError):
+        controller.compute_lookahead_target(track, "invalid")

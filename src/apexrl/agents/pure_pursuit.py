@@ -66,24 +66,15 @@ class PurePursuitController:
         """Return the immutable controller configuration."""
         return self._config
 
-    def compute_steering(
+    def compute_lookahead_target(
         self,
         track: Track,
         state: VehicleState,
-    ) -> float:
-        """Calculate a normalized steering command.
+    ) -> Point2D:
+        """Return the exact lookahead target used by Pure Pursuit.
 
-        Args:
-            track: Validated closed racing circuit.
-            state: Current vehicle state.
-
-        Returns:
-            Steering command in the range [-1, 1].
-            Negative values steer right; positive values steer left.
-
-        Raises:
-            TypeError: If track or state has an invalid type.
-            ValueError: If the lookahead distance is too large for the track.
+        The target is selected by projecting the vehicle onto the
+        centreline and advancing by the configured lookahead distance.
         """
 
         if not isinstance(track, Track):
@@ -98,17 +89,37 @@ class PurePursuitController:
             raise ValueError("lookahead_distance must be less than half the track length.")
 
         position = Point2D(state.x, state.y)
-
-        # Find the nearest centreline projection.
         projection = track.project(position)
 
-        # Select a target ahead along the circuit.
-        target = self._lookahead_point(
+        return self._lookahead_point(
             track,
             projection.along_track_distance,
         )
 
-        # Vector from vehicle to target.
+    def compute_steering(
+        self,
+        track: Track,
+        state: VehicleState,
+    ) -> float:
+        """Calculate a normalized steering command.
+
+        Args:
+            track: Validated closed racing circuit.
+            state: Current vehicle state.
+
+        Returns:
+            Steering command in the range [-1, 1].
+            Negative values steer right; positive values steer left.
+        """
+
+        if not isinstance(track, Track):
+            raise TypeError("track must be a Track instance.")
+
+        if not isinstance(state, VehicleState):
+            raise TypeError("state must be a VehicleState instance.")
+
+        target = self.compute_lookahead_target(track, state)
+
         dx = target.x - state.x
         dy = target.y - state.y
 
@@ -117,17 +128,14 @@ class PurePursuitController:
         if target_distance <= track.config.geometry_tolerance:
             raise RuntimeError("Pure Pursuit target is too close to the vehicle.")
 
-        # Angle between vehicle heading and target direction.
         target_heading = atan2(dy, dx)
         alpha = normalize_angle(target_heading - state.heading)
 
-        # Pure Pursuit bicycle-model steering equation.
         steering_angle = atan2(
             2.0 * self._vehicle_config.wheelbase * sin(alpha),
             target_distance,
         )
 
-        # Convert physical steering angle to normalized control input.
         normalized_steering = steering_angle / self._vehicle_config.max_steering_angle
 
         return clamp(normalized_steering, -1.0, 1.0)
@@ -155,7 +163,6 @@ class PurePursuitController:
         segment_length = track.segment_lengths[segment_index]
 
         parameter = (target_distance - segment_start_distance) / segment_length
-
         parameter = clamp(parameter, 0.0, 1.0)
 
         start = track.centerline[segment_index]
