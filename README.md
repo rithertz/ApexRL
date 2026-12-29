@@ -20,10 +20,16 @@ Investigate how effectively a Deep Reinforcement Learning agent can learn autono
 - Headless `RacingSimulator` composing vehicle, track, progress and sensors into immutable snapshots.
 - Pure Pursuit steering, proportional speed control and a combined classical racing agent.
 - Headless classical baseline experiment script.
-- Visualization camera and Pygame drawing primitives for track, vehicle, trajectory, Pure Pursuit target diagnostics and measured sensor rays.
+- Immutable camera transformations and a stateful `CameraRig` for overview/follow framing, bounded zoom, cursor-anchored zoom and viewport resizing.
+- Immutable Apex visual theme tokens for semantic palette, typography and spacing.
+- Pygame drawing primitives and a `SimulationRenderer` composing track, trajectory, sensor, Pure Pursuit diagnostic and vehicle drawing.
+- `HUDRenderer` for live speed, lap progress, elapsed simulation time, step count, application modes, lifecycle status and optional render FPS.
+- Application foundation types for validated application/timing configuration, lifecycle and driving/camera modes, and a fixed-step wall-time scheduler with explicit catch-up/drop accounting.
 
 ### Still outstanding
-The main interactive Pygame application, Gymnasium environment, final observation/action/reward contracts, PPO training pipeline, procedural track generator and formal generalisation experiments are not yet implemented. Drawing primitives are not a complete interactive simulator application.
+The complete interactive Pygame application and event loop, keyboard input mapping, application/session orchestration, Gymnasium environment, final observation/action/reward contracts, PPO training pipeline, procedural track generator and formal generalisation experiments are not yet implemented. The current visualization components are composable foundations, not a complete interactive simulator application.
+
+The application scheduler is separate from the simulator: it determines how many fixed physics steps are due, but does not execute them or advance simulation time itself. The future application runner must execute the scheduled steps and then render the latest snapshot.
 
 The `main` branch may lag behind `develop` until reviewed pull requests are merged. Check the branch and commit before relying on this status.
 
@@ -66,5 +72,7 @@ ruff format --check .
 ruff check .
 pytest -q
 ```
+
+The latest reported full-suite result after the HUD lifecycle/validation maintenance update is **1,040 passed**. Keep this figure synchronized with subsequent test additions and removals.
 
 Keep simulation independent of rendering cadence. Record experiment configuration, seed and code revision. Use focused commits and reviewed pull requests. License: to be finalized.
