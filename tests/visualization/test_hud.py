@@ -1,8 +1,11 @@
+from dataclasses import replace
+
 import pygame
 import pytest
 
-from apexrl.application.state import ApplicationState
+from apexrl.application.state import ApplicationState, ApplicationStatus
 from apexrl.core.simulator import RacingSimulator
+from apexrl.models.simulation import TerminationReason
 from apexrl.track.presets import create_oval_track
 from apexrl.visualization.hud import HUDRenderer
 
@@ -146,4 +149,117 @@ def test_render_rejects_invalid_margin(
             application_state,
             track_length=track.length,
             margin=margin,
+        )
+
+
+@pytest.mark.parametrize(
+    ("application_status", "expected_text", "expected_color"),
+    [
+        ("running", "RUNNING", "success"),
+        ("paused", "PAUSED", "warning"),
+        ("terminated", "TERMINATED", "danger"),
+    ],
+)
+def test_hud_resolves_application_lifecycle_status(
+    snapshot,
+    application_state,
+    hud_renderer,
+    application_status,
+    expected_text,
+    expected_color,
+):
+    from apexrl.application.state import ApplicationStatus
+
+    state = replace(
+        application_state,
+        status=ApplicationStatus(application_status),
+    )
+
+    text, color = hud_renderer._status_display(
+        snapshot,
+        state,
+        hud_renderer.theme,
+    )
+
+    assert text == expected_text
+    assert color == getattr(hud_renderer.theme.palette, expected_color)
+
+
+def test_hud_reports_simulation_termination_as_off_track(
+    snapshot,
+    application_state,
+    hud_renderer,
+):
+    terminated_snapshot = replace(
+        snapshot,
+        on_track=False,
+        terminated=True,
+        termination_reason=TerminationReason.OFF_TRACK,
+    )
+
+    text, color = hud_renderer._status_display(
+        terminated_snapshot,
+        application_state,
+        hud_renderer.theme,
+    )
+
+    assert text == "OFF TRACK"
+    assert color == hud_renderer.theme.palette.danger
+
+
+def test_application_termination_takes_precedence_over_simulation_status(
+    snapshot,
+    application_state,
+    hud_renderer,
+):
+    terminated_snapshot = replace(
+        snapshot,
+        on_track=False,
+        terminated=True,
+        termination_reason=TerminationReason.OFF_TRACK,
+    )
+
+    terminated_state = application_state.transition_to(
+        ApplicationStatus.TERMINATED,
+    )
+
+    text, color = hud_renderer._status_display(
+        terminated_snapshot,
+        terminated_state,
+        hud_renderer.theme,
+    )
+
+    assert text == "TERMINATED"
+    assert color == hud_renderer.theme.palette.danger
+
+
+def test_render_rejects_oversized_track_length(
+    hud_renderer,
+    pygame_surface,
+    snapshot,
+    application_state,
+):
+    with pytest.raises(ValueError, match="track_length"):
+        hud_renderer.render(
+            pygame_surface,
+            snapshot,
+            application_state,
+            track_length=10**10000,
+        )
+
+
+def test_render_rejects_oversized_fps(
+    hud_renderer,
+    pygame_surface,
+    snapshot,
+    application_state,
+    track,
+):
+    with pytest.raises(ValueError, match="fps"):
+        hud_renderer.render(
+            pygame_surface,
+            snapshot,
+            application_state,
+            track_length=track.length,
+            fps=10**10000,
         )
