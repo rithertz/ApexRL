@@ -46,8 +46,8 @@
 - [x] `HUDRenderer` for speed, lap progress, time, step count, modes, lifecycle status and optional FPS.
 - [x] Validated application/timing configuration and application lifecycle/mode state.
 - [x] Fixed-step wall-time scheduler with frame-delta clamping, catch-up limit, dropped-step accounting, pause handling and interpolation alpha.
+- [x] Stateless keyboard-state translation to normalized `VehicleControl` (WASD and arrow-key aliases; opposing steering keys cancel).
 - [ ] Interactive Pygame application/window and event loop.
-- [ ] Keyboard control and input-to-`VehicleControl` mapping.
 - [ ] Application runner/session orchestration connecting input, scheduler, simulator, agent and renderer.
 - [ ] Pause/resume/reset and display controls wired into the application.
 - [ ] Live classical-agent demonstration and complete telemetry presentation.
@@ -116,6 +116,7 @@
 | Visualization primitives | `5c067e7` |
 | Classical baseline script | `6fb630d` |
 | CameraRig, theme, renderer, HUD and application foundation | `d247486` |
+| Keyboard input translation and HUD lifecycle/validation hardening | `92aedde` |
 
 ## Team Responsibilities
 Simulation/integration: physics, tracks, sensing, simulator, Gymnasium, visualization, tests and docs.  
@@ -135,8 +136,8 @@ Joint: observation/reward design, reviews, interpretation and final delivery.
 | Weak conclusions | Multiple seeds and fixed evaluation conditions |
 
 ## Immediate Priorities
-1. Implement keyboard input and connect it to the application control path.
-2. Build the application runner/event loop that composes scheduler, simulator, agent, renderer and HUD.
+1. Build the application runner/event loop that connects keyboard input, application state, scheduler, simulator, classical agent, camera, renderer and HUD.
+2. Wire pause/resume, reset, driving-mode selection, camera mode, zoom and window resize handling.
 3. Demonstrate manual and classical driving in the interactive application.
 4. Repeat the classical baseline and record variability.
 5. Finalize Gymnasium observation, action, reward and episode semantics.
