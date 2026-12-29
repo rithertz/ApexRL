@@ -22,8 +22,9 @@ The application foundation also contains configuration, lifecycle state and a fi
 - `application/config.py`: validated application and timing configuration.
 - `application/state.py`: application lifecycle, driving mode and camera mode state.
 - `application/timing.py`: fixed-step wall-time scheduling and timing diagnostics.
+- `application/input.py`: stateless keyboard-state translation into normalized `VehicleControl` commands.
 
-The renderer and HUD do not own the simulator, input state, application event loop or trajectory-history collection.
+The renderer and HUD do not own the simulator, input state, application event loop or trajectory-history collection. `KeyboardInput` translates a supplied current keyboard state but does not poll Pygame, process events or decide application modes.
 
 ## 3. Camera and Coordinates
 
@@ -141,11 +142,23 @@ The scheduler:
 
 The future application runner must execute the returned number of steps. This separation keeps scheduling policy testable and prevents the scheduler from becoming a second simulation owner.
 
-## 12. Timing and Ownership Contract
+## 12. Keyboard Input Translation
+
+`KeyboardInput.get_control(keys)` accepts a keyboard-state object supporting integer-key indexing (normally the value returned by `pygame.key.get_pressed()`) and returns a `VehicleControl`:
+- W or Up Arrow: full throttle.
+- S or Down Arrow: full brake.
+- A or Left Arrow: full left steering (`+1`).
+- D or Right Arrow: full right steering (`-1`).
+- Opposing left/right inputs cancel to neutral steering.
+- No relevant key produces a neutral value for that control axis.
+
+The translator is stateless and does not poll the keyboard itself. It is intentionally independent of window/event handling and simulator advancement. The application loop is responsible for polling the keyboard and selecting manual versus classical control based on `ApplicationState.driving_mode`.
+
+## 13. Timing and Ownership Contract
 
 The intended application data flow is:
 
-`Pygame events/input → application state and control selection → FixedStepScheduler → RacingSimulator.step() → SimulationSnapshot → SimulationRenderer + HUDRenderer → display`
+`Pygame events and keyboard polling → application state and control selection (including `KeyboardInput` in manual mode) → FixedStepScheduler → scheduled `RacingSimulator.step()` calls → `SimulationSnapshot` → `SimulationRenderer` + `HUDRenderer` → display`
 
 For each rendered frame, the runner will:
 1. Process events and update application state/input.
@@ -158,13 +171,13 @@ For each rendered frame, the runner will:
 
 The exact runner/session API is still to be implemented. The scheduler and renderers must not be coupled directly.
 
-## 13. Styles and Testing
+## 14. Styles and Testing
 
 Styles and theme tokens are immutable dataclasses validating RGB colours and relevant dimensions. Drawing functions validate Pygame surfaces and model inputs. Renderer and HUD tests draw to off-screen surfaces and do not require an interactive display.
 
-The visualization/application foundation has been exercised as part of the full automated suite; the latest reported result after HUD status and numeric-validation hardening is **1,040 passing tests**. Keep this count synchronized with later changes.
+The visualization/application foundation has been exercised as part of the full automated suite; commit `92aedde` reports **1,053 passing tests**, including keyboard-input mapping and HUD lifecycle/validation coverage.
 
-## 14. Remaining Work
+## 15. Remaining Work
 
 Implemented:
 - Camera and CameraRig.
@@ -177,7 +190,6 @@ Implemented:
 
 Not implemented:
 - Main interactive Pygame application/window and event loop.
-- Keyboard input mapping to `VehicleControl`.
 - Application runner/session orchestration.
 - Wiring of pause/resume/reset and camera controls to actual input events.
 - Live manual/classical driving demonstration and complete application integration.
