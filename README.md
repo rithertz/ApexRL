@@ -24,10 +24,10 @@ Investigate how effectively a Deep Reinforcement Learning agent can learn autono
 - Immutable Apex visual theme tokens for semantic palette, typography and spacing.
 - Pygame drawing primitives and a `SimulationRenderer` composing track, trajectory, sensor, Pure Pursuit diagnostic and vehicle drawing.
 - `HUDRenderer` for live speed, lap progress, elapsed simulation time, step count, application modes, lifecycle status and optional render FPS.
-- Application foundation types for validated application/timing configuration, lifecycle and driving/camera modes, and a fixed-step wall-time scheduler with explicit catch-up/drop accounting.
+- Application foundation types for validated application/timing configuration, lifecycle and driving/camera modes, a fixed-step wall-time scheduler with explicit catch-up/drop accounting, and stateless keyboard-to-`VehicleControl` translation (WASD/arrow keys).
 
 ### Still outstanding
-The complete interactive Pygame application and event loop, keyboard input mapping, application/session orchestration, Gymnasium environment, final observation/action/reward contracts, PPO training pipeline, procedural track generator and formal generalisation experiments are not yet implemented. The current visualization components are composable foundations, not a complete interactive simulator application.
+The complete interactive Pygame application and event loop, application/session orchestration, Gymnasium environment, final observation/action/reward contracts, PPO training pipeline, procedural track generator and formal generalisation experiments are not yet implemented. Keyboard state translation exists, but it is not yet connected to a live event loop or simulator session. The current visualization components are composable foundations, not a complete interactive simulator application.
 
 The application scheduler is separate from the simulator: it determines how many fixed physics steps are due, but does not execute them or advance simulation time itself. The future application runner must execute the scheduled steps and then render the latest snapshot.
 
@@ -73,6 +73,6 @@ ruff check .
 pytest -q
 ```
 
-The latest reported full-suite result after the HUD lifecycle/validation maintenance update is **1,040 passed**. Keep this figure synchronized with subsequent test additions and removals.
+The latest reported full-suite result on `develop` after keyboard-input and HUD lifecycle/validation changes (commit `92aedde`) is **1,053 passed**.
 
 Keep simulation independent of rendering cadence. Record experiment configuration, seed and code revision. Use focused commits and reviewed pull requests. License: to be finalized.
