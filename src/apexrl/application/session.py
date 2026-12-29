@@ -195,13 +195,11 @@ class ApplicationSession:
 
         if self._state.status is not ApplicationStatus.RUNNING:
             raise RuntimeError(
-                f"Cannot pause an application session in "
-                f"{self._state.status.name} state."
+                f"Cannot pause an application session in {self._state.status.name} state."
             )
 
         self._state = self._state.transition_to(ApplicationStatus.PAUSED)
         self._scheduler.reset_accumulator()
-
 
     def resume(self) -> None:
         """Resume a paused application session.
@@ -212,12 +210,10 @@ class ApplicationSession:
 
         if self._state.status is not ApplicationStatus.PAUSED:
             raise RuntimeError(
-                f"Cannot resume an application session in "
-                f"{self._state.status.name} state."
+                f"Cannot resume an application session in {self._state.status.name} state."
             )
 
         self._state = self._state.transition_to(ApplicationStatus.RUNNING)
-
 
     def terminate(self) -> None:
         """Permanently terminate the application session.
@@ -252,9 +248,7 @@ class ApplicationSession:
             raise RuntimeError("Cannot select classical driving without a ClassicalRacingAgent.")
 
         if self._state.status is ApplicationStatus.TERMINATED:
-            raise RuntimeError(
-                "Cannot change driving mode of a terminated application session."
-            )
+            raise RuntimeError("Cannot change driving mode of a terminated application session.")
 
         self._state = ApplicationState(
             status=self._state.status,

@@ -42,6 +42,7 @@ def simulator(track):
 def session(simulator):
     return ApplicationSession(simulator)
 
+
 def create_near_boundary_session(
     simulator: RacingSimulator,
     *,
@@ -67,6 +68,7 @@ def create_near_boundary_session(
             max_catch_up_steps=8,
         ),
     )
+
 
 def test_session_initializes_simulator(session):
     snapshot = session.latest_snapshot
@@ -742,6 +744,7 @@ def test_classical_agent_receives_simulator_track(simulator):
 
     assert len(agent.received_states) == 1
 
+
 def test_pause_transitions_running_session_to_paused(session):
     session.pause()
 
@@ -810,9 +813,10 @@ def test_terminated_session_cannot_advance(session):
 
 def test_terminated_session_cannot_change_driving_mode(session):
     session.terminate()
-    
+
     with pytest.raises(RuntimeError):
         session.set_driving_mode(DrivingMode.MANUAL)
+
 
 def test_advance_frame_while_paused_executes_no_physics_steps(session):
     session.pause()
