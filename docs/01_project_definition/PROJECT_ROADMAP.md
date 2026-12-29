@@ -24,7 +24,9 @@
 - [ ] Define final Gymnasium observation/action/reward contracts (Phase 3).
 
 ## Phase 2 — Custom Racing Simulator
-**Status: Headless simulator, classical baseline and drawing primitives implemented; interactive application pending.**
+**Status: Headless simulator, classical baseline, visualization components and application scheduling foundation implemented; interactive application pending.**
+
+### Simulation and classical baseline
 - [x] Fixed-step headless `RacingSimulator`.
 - [x] Immutable simulation snapshots and off-track termination reason.
 - [x] Vehicle, track containment, progress and sensor integration.
@@ -32,18 +34,30 @@
 - [x] Pure Pursuit steering and proportional speed controller.
 - [x] Combined classical racing agent.
 - [x] Headless classical baseline script.
-- [x] Camera transformations.
+
+### Visualization and application foundation
+- [x] Immutable camera transformations and overview framing.
+- [x] `CameraRig` overview/follow framing, bounded zoom, cursor-anchored zoom and viewport resizing.
+- [x] Immutable semantic visual theme (palette, typography and spacing).
 - [x] Track, vehicle and trajectory drawing.
 - [x] Pure Pursuit target diagnostics.
 - [x] Sensor-ray rendering from supplied sensor readings.
-- [ ] Interactive Pygame application/event loop.
-- [ ] Keyboard control, pause/reset and display controls.
-- [ ] Live classical-agent demonstration and telemetry.
+- [x] `SimulationRenderer` composition and defined draw order.
+- [x] `HUDRenderer` for speed, lap progress, time, step count, modes, lifecycle status and optional FPS.
+- [x] Validated application/timing configuration and application lifecycle/mode state.
+- [x] Fixed-step wall-time scheduler with frame-delta clamping, catch-up limit, dropped-step accounting, pause handling and interpolation alpha.
+- [ ] Interactive Pygame application/window and event loop.
+- [ ] Keyboard control and input-to-`VehicleControl` mapping.
+- [ ] Application runner/session orchestration connecting input, scheduler, simulator, agent and renderer.
+- [ ] Pause/resume/reset and display controls wired into the application.
+- [ ] Live classical-agent demonstration and complete telemetry presentation.
 - [ ] Additional hand-designed circuits.
 - [ ] Repeatability runs and recorded baseline series.
 - [ ] Consider transactional exception safety for simulator step.
 
-**Exit criterion:** complete visual simulation with repeatable classical-agent lap and documented baseline.
+**Architecture constraint:** the scheduler does not own or advance the simulator; the future runner must execute each scheduled physics step. Rendering remains a read-only operation over snapshots and presentation diagnostics.
+
+**Exit criterion:** complete visual simulation with manual and classical-agent operation, repeatable classical-agent lap and documented baseline.
 
 ## Phase 3 — Gymnasium Environment Integration
 **Status: Not started**
@@ -101,6 +115,7 @@
 | Speed controller/classical agent | `795beb1` |
 | Visualization primitives | `5c067e7` |
 | Classical baseline script | `6fb630d` |
+| CameraRig, theme, renderer, HUD and application foundation | `d247486` |
 
 ## Team Responsibilities
 Simulation/integration: physics, tracks, sensing, simulator, Gymnasium, visualization, tests and docs.  
@@ -120,7 +135,9 @@ Joint: observation/reward design, reviews, interpretation and final delivery.
 | Weak conclusions | Multiple seeds and fixed evaluation conditions |
 
 ## Immediate Priorities
-1. Compose existing rendering primitives into an interactive Pygame application.
-2. Repeat the classical baseline and record variability.
-3. Finalize Gymnasium observation, action, reward and episode semantics.
-4. Implement and validate Gymnasium before PPO training.
+1. Implement keyboard input and connect it to the application control path.
+2. Build the application runner/event loop that composes scheduler, simulator, agent, renderer and HUD.
+3. Demonstrate manual and classical driving in the interactive application.
+4. Repeat the classical baseline and record variability.
+5. Finalize Gymnasium observation, action, reward and episode semantics.
+6. Implement and validate Gymnasium before PPO training.
