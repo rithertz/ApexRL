@@ -1,213 +1,126 @@
 # ApexRL — Project Roadmap
 
-## 1. Project Timeline
+**Project period:** December 2026 – April 2027  
+**Status basis:** implementation on the `develop` branch at the documentation update commit. A checked item denotes delivered code, not merely a proposed design.
 
-**Project period:** December 2026 – April 2027
+## Phase 0 — Repository and Environment Foundation
+**Status: Complete**
+- [x] Python 3.12 environment, package structure and dependencies.
+- [x] Git repository and GitHub collaboration.
+- [x] pytest, Ruff and GitHub Actions CI.
+- [x] Project charter and documentation structure.
 
-The roadmap is divided into six development phases. Each phase has
-specific deliverables and completion criteria.
+## Phase 1 — Technical Foundations
+**Status: Complete for current low-level foundations**
+- [x] Immutable vehicle state, control and configuration.
+- [x] Deterministic kinematic bicycle dynamics.
+- [x] Validated closed-track geometry and derived boundaries.
+- [x] Stateless projection and candidate projections.
+- [x] Stateful progress tracking, signed direction, seam continuity, lap index, ambiguity and rejection.
+- [x] Drivable-area point containment.
+- [x] Reusable oval preset.
+- [x] Ray/segment intersection and stateless measurement orchestration.
+- [x] Regression tests and CI.
+- [ ] Define final Gymnasium observation/action/reward contracts (Phase 3).
 
-## 2. Development Phases
+## Phase 2 — Custom Racing Simulator
+**Status: Headless simulator, classical baseline and drawing primitives implemented; interactive application pending.**
+- [x] Fixed-step headless `RacingSimulator`.
+- [x] Immutable simulation snapshots and off-track termination reason.
+- [x] Vehicle, track containment, progress and sensor integration.
+- [x] Oval preset.
+- [x] Pure Pursuit steering and proportional speed controller.
+- [x] Combined classical racing agent.
+- [x] Headless classical baseline script.
+- [x] Camera transformations.
+- [x] Track, vehicle and trajectory drawing.
+- [x] Pure Pursuit target diagnostics.
+- [x] Sensor-ray rendering from supplied sensor readings.
+- [ ] Interactive Pygame application/event loop.
+- [ ] Keyboard control, pause/reset and display controls.
+- [ ] Live classical-agent demonstration and telemetry.
+- [ ] Additional hand-designed circuits.
+- [ ] Repeatability runs and recorded baseline series.
+- [ ] Consider transactional exception safety for simulator step.
 
-### Phase 0 — Repository and Environment Foundation
+**Exit criterion:** complete visual simulation with repeatable classical-agent lap and documented baseline.
 
-**Status:** Completed
+## Phase 3 — Gymnasium Environment Integration
+**Status: Not started**
+- [ ] Finalize observation feature order, dtype, normalization and bounds.
+- [ ] Define continuous action space and mapping to `VehicleControl`.
+- [ ] Define reward terms and anti-exploitation checks.
+- [ ] Define termination versus time-limit truncation.
+- [ ] Implement seeded `reset(seed, options)` and Gymnasium `step()`.
+- [ ] Validate with Gymnasium environment checker.
+- [ ] Add random-action and heuristic environment baselines.
+- [ ] Benchmark headless throughput and memory.
 
-- [x] Establish Python 3.12 environment.
-- [x] Install core project dependencies.
-- [x] Initialize Git repository.
-- [x] Establish source package structure.
-- [x] Configure pytest and Ruff.
-- [x] Configure GitHub Actions CI.
-- [x] Create initial project charter.
-- [x] Push repository to GitHub.
-- [x] Add teammate as collaborator.
+**Exit criterion:** seeded programmatic episodes pass Gymnasium validation without rendering.
 
-### Phase 1 — Technical Foundations
-
-**Status:** Core foundations implemented; integration design continues
-
-Tasks:
-
-- [ ] Finalize project roadmap.
-- [x] Define and implement vehicle state, configuration and kinematic bicycle dynamics.
-- [x] Define and implement validated closed-track geometry and derived boundaries.
-- [x] Implement stateless projection and stateful progress tracking.
-- [x] Specify and implement stateless ray measurement orchestration across both track boundaries.
-- [ ] Define observation space.
-- [ ] Define continuous action space.
-- [ ] Design reward function.
-- [ ] Define episode termination conditions.
-- [ ] Finalize software architecture.
-- [ ] Define module interfaces.
-- [ ] Establish experimental protocol.
-
-Completion criteria:
-
-- Technical specification documented.
-- Major architectural decisions recorded.
-- Initial implementation tasks identified.
-
-### Phase 2 — Custom Racing Simulator
-
-**Target:** January 2027
-
-Tasks:
-
-- [ ] Implement track geometry.
-- [ ] Implement vehicle state and dynamics.
-- [ ] Implement steering, throttle and braking.
-- [ ] Implement track boundary detection.
-- [ ] Implement track-relative progress calculation.
-- [ ] Implement ray-based sensors.
-- [ ] Implement Pygame rendering.
-- [ ] Create initial hand-designed circuits.
-- [ ] Add unit and integration tests.
-
-Completion criteria:
-
-- A vehicle can be controlled in the simulator.
-- The vehicle can complete a racing circuit.
-- Track boundaries and sensors function correctly.
-- Simulation can run without RL training.
-
-### Phase 3 — Gymnasium Environment Integration
-
-**Target:** Late January – February 2027
-
-Tasks:
-
-- [ ] Implement Gymnasium environment.
-- [ ] Define observation and action spaces.
-- [ ] Implement reward calculation.
-- [ ] Implement episode termination and truncation.
-- [ ] Validate environment using Gymnasium tools.
-- [ ] Implement random-action baseline.
-- [ ] Implement a simple heuristic baseline.
-- [ ] Benchmark simulation performance.
-
-Completion criteria:
-
-- Environment passes validation.
-- Episodes can be executed programmatically.
-- Baseline agents can interact with the environment.
-
-### Phase 4 — Reinforcement Learning Training
-
-**Target:** February 2027
-
-Tasks:
-
+## Phase 4 — Reinforcement Learning Training
+**Status: Not started**
 - [ ] Integrate Stable-Baselines3 PPO.
-- [ ] Establish reproducible training configurations.
-- [ ] Configure TensorBoard monitoring.
-- [ ] Train initial agent.
-- [ ] Evaluate trained checkpoints.
-- [ ] Analyse learning curves.
-- [ ] Tune hyperparameters where necessary.
+- [ ] Establish CPU-compatible rollout and batch defaults.
+- [ ] Record hyperparameters and training seeds.
+- [ ] Configure TensorBoard, checkpoints and resume.
+- [ ] Train an initial policy.
+- [ ] Evaluate fixed deterministic episodes and analyze learning curves.
 
-Completion criteria:
+**Exit criterion:** repeatable improvement over random policy and loadable evaluation checkpoints.
 
-- PPO agent demonstrates learned racing behaviour.
-- Training and evaluation are reproducible.
-- Model checkpoints can be loaded and visualised.
+## Phase 5 — Generalisation and Experimental Evaluation
+**Status: Not started**
+- [ ] Define training, validation and held-out test track sets.
+- [ ] Implement seeded procedural variations with validity constraints.
+- [ ] Prevent train/test geometry leakage.
+- [ ] Evaluate multiple training and test seeds.
+- [ ] Measure completion, lap time, speed and off-track events.
+- [ ] Compare random, classical and PPO agents.
+- [ ] Compare in-distribution and unseen-track performance.
+- [ ] Analyze failures and report aggregate statistics/uncertainty.
 
-### Phase 5 — Generalisation and Experimental Evaluation
+**Exit criterion:** research question answered with reproducible evidence.
 
-**Target:** February – March 2027
+## Phase 6 — Final Integration and Submission
+**Status: Not started**
+- [ ] Integrate trained policy with visual application.
+- [ ] Add track/model selection and telemetry.
+- [ ] Finalize analysis, plots, report and presentation.
+- [ ] Verify clean-environment setup and reproducibility.
+- [ ] Rehearse final demonstration.
 
-Tasks:
+## Milestone Ledger
 
-- [ ] Establish training track distribution.
-- [ ] Generate procedural track variations.
-- [ ] Establish unseen evaluation tracks.
-- [ ] Measure completion rate and lap time.
-- [ ] Measure average speed and off-track events.
-- [ ] Compare training and unseen-track performance.
-- [ ] Investigate robustness to changed conditions.
-- [ ] Analyse and document experimental results.
+| Capability | Commit on `develop` |
+|---|---|
+| Track containment | `2cff719` |
+| Headless simulator | `859efcc` |
+| Oval preset | `4e447d3` |
+| Pure Pursuit | `a10b343` |
+| Speed controller/classical agent | `795beb1` |
+| Visualization primitives | `5c067e7` |
+| Classical baseline script | `6fb630d` |
 
-Completion criteria:
+## Team Responsibilities
+Simulation/integration: physics, tracks, sensing, simulator, Gymnasium, visualization, tests and docs.  
+RL/experimentation: PPO, configs, checkpoints, monitoring, evaluation and analysis.  
+Joint: observation/reward design, reviews, interpretation and final delivery.
 
-- Generalisation experiments completed.
-- Results are reproducible.
-- Research question can be addressed using experimental evidence.
-
-### Phase 6 — Final Integration and Submission
-
-**Target:** March – April 2027
-
-Tasks:
-
-- [ ] Integrate trained agent with visual application.
-- [ ] Implement track and model selection.
-- [ ] Improve demonstration interface.
-- [ ] Finalize experimental analysis.
-- [ ] Complete project documentation.
-- [ ] Prepare final report.
-- [ ] Prepare final demonstration.
-
-Completion criteria:
-
-- Complete standalone demonstration.
-- Final experimental results documented.
-- Project repository is organized and reproducible.
-- Final academic submission is ready.
-
-## 3. Team Responsibilities
-
-### Simulation and Integration Lead
-
-- Vehicle dynamics.
-- Track system and generation.
-- Sensor implementation.
-- Gymnasium environment.
-- Simulator testing and integration.
-- Visualization and standalone application.
-- Repository and documentation maintenance.
-
-### RL Training and Experimentation Lead
-
-- PPO training pipeline.
-- GPU configuration.
-- Hyperparameter experiments.
-- Checkpoint management.
-- Training and evaluation execution.
-- Experimental analysis.
-
-### Joint Responsibilities
-
-- Technical decisions.
-- Observation and reward design.
-- Algorithm understanding.
-- Code reviews.
-- Experimental interpretation.
-- Final report and demonstration.
-
-## 4. Development Principles
-
-- Complete and validate individual components before integration.
-- Keep training separate from visual rendering.
-- Support CPU-based development and GPU-based training.
-- Use configuration files for experiment parameters.
-- Maintain automated tests.
-- Record significant architectural decisions.
-- Preserve reproducibility of experiments.
-- Review progress regularly.
-
-## 5. Risk Management
+## Risk Management
 
 | Risk | Mitigation |
 |---|---|
-| Vehicle physics instability | Start with a simplified kinematic model |
-| Reward exploitation | Analyse trajectories and intermediate rewards |
-| Slow training | Use headless simulation and GPU training |
-| Poor generalisation | Train across diverse circuits |
-| Integration problems | Define interfaces before parallel development |
-| Time constraints | Prioritize a complete working PPO demonstration |
+| Simplified physics limits realism | Document assumptions; add grip only if evaluation justifies it |
+| Reward exploitation | Inspect reward components and trajectories |
+| CPU training throughput | Profile environment before scaling PPO |
+| Poor generalisation | Held-out circuits and controlled distributions |
+| Integration defects | Explicit contracts and boundary tests |
+| Time pressure | Prioritize complete PPO demonstration over optional realism |
+| Weak conclusions | Multiple seeds and fixed evaluation conditions |
 
-## 6. Current Project Status
-
-**Phase 0 completed. Phase 1 foundations implemented; sensor orchestration and simulator integration remain in progress.**
-
-The next priority is to complete and validate the ray-sensor measurement component, then integrate vehicle, track, progress and sensing into a headless fixed-step simulator before Gymnasium environment development.
+## Immediate Priorities
+1. Compose existing rendering primitives into an interactive Pygame application.
+2. Repeat the classical baseline and record variability.
+3. Finalize Gymnasium observation, action, reward and episode semantics.
+4. Implement and validate Gymnasium before PPO training.
