@@ -9,7 +9,7 @@ on:
 jobs:
   test:
     name: Test ApexRL
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
