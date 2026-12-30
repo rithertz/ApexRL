@@ -66,6 +66,7 @@ class ApplicationConfig:
     title: str = "ApexRL | Apex Performance Lab"
     window_width: int = 1440
     window_height: int = 900
+    start_maximized: bool = True
     render_fps: int = 60
     timing: TimingConfig = field(default_factory=TimingConfig)
 
@@ -94,3 +95,5 @@ class ApplicationConfig:
 
         if not isinstance(self.timing, TimingConfig):
             raise TypeError("timing must be a TimingConfig instance.")
+        if not isinstance(self.start_maximized, bool):
+            raise ValueError("start_maximized must be a boolean.")

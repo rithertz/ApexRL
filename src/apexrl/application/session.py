@@ -16,6 +16,7 @@ from apexrl.application.timing import FixedStepScheduler, FrameTiming
 from apexrl.core.simulator import RacingSimulator
 from apexrl.models.simulation import SimulationSnapshot
 from apexrl.track.geometry import Point2D
+from apexrl.track.track import Track
 from apexrl.vehicle.dynamics import VehicleControl, VehicleState
 
 
@@ -116,6 +117,11 @@ class ApplicationSession:
     def latest_snapshot(self) -> SimulationSnapshot:
         """Return the latest immutable simulation snapshot."""
         return self._latest_snapshot
+
+    @property
+    def track(self) -> Track:
+        """Return the track associated with this session."""
+        return self._simulator.track
 
     @property
     def state(self) -> ApplicationState:
@@ -254,6 +260,21 @@ class ApplicationSession:
             status=self._state.status,
             driving_mode=mode,
             camera_mode=self._state.camera_mode,
+        )
+
+    def set_camera_mode(self, mode: CameraMode) -> None:
+        """Change the selected camera mode without modifying simulation."""
+
+        if not isinstance(mode, CameraMode):
+            raise TypeError("mode must be a CameraMode instance.")
+
+        if self._state.status is ApplicationStatus.TERMINATED:
+            raise RuntimeError("Cannot change camera mode of a terminated application session.")
+
+        self._state = ApplicationState(
+            status=self._state.status,
+            driving_mode=self._state.driving_mode,
+            camera_mode=mode,
         )
 
     def advance_frame(

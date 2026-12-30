@@ -1,5 +1,7 @@
 """Tests for the ApexRL CameraRig."""
 
+from math import pi
+
 import pytest
 
 from apexrl.track import Point2D, create_oval_track
@@ -276,3 +278,405 @@ def test_constructor_rejects_invalid_configuration(
             viewport=(0, 0, 1200, 800),
             **kwargs,  # type: ignore[arg-type]
         )
+
+
+def test_follow_state_is_uninitialized_at_construction(rig):
+    assert rig.follow_position is None
+    assert rig.follow_heading is None
+
+
+def test_first_follow_update_initializes_immediately(rig):
+    position = Point2D(12.0, -7.0)
+    heading = 0.75
+
+    rig.update_follow(position, heading, 1.0 / 60.0)
+
+    assert rig.follow_position == position
+    assert rig.follow_heading == pytest.approx(heading)
+
+
+def test_follow_position_smoothly_tracks_target(rig):
+    initial = Point2D(0.0, 0.0)
+    target = Point2D(10.0, 0.0)
+
+    rig.update_follow(initial, 0.0, 1.0 / 60.0)
+    rig.update_follow(target, 0.0, 1.0 / 60.0)
+
+    assert 0.0 < rig.follow_position.x < target.x
+    assert rig.follow_position.y == pytest.approx(0.0)
+
+
+def test_follow_position_converges_to_target(rig):
+    target = Point2D(10.0, 5.0)
+
+    rig.update_follow(Point2D(0.0, 0.0), 0.0, 1.0 / 60.0)
+
+    for _ in range(300):
+        rig.update_follow(target, 0.0, 1.0 / 60.0)
+
+    assert rig.follow_position.x == pytest.approx(target.x, abs=0.001)
+    assert rig.follow_position.y == pytest.approx(target.y, abs=0.001)
+
+
+def test_follow_smoothing_is_independent_of_frame_rate():
+    target = Point2D(10.0, 5.0)
+
+    rig_30 = CameraRig(create_oval_track(), viewport=(0, 0, 1200, 800))
+    rig_60 = CameraRig(create_oval_track(), viewport=(0, 0, 1200, 800))
+
+    initial = Point2D(0.0, 0.0)
+
+    rig_30.update_follow(initial, 0.0, 1.0 / 30.0)
+    rig_60.update_follow(initial, 0.0, 1.0 / 60.0)
+
+    for _ in range(30):
+        rig_30.update_follow(target, 0.0, 1.0 / 30.0)
+
+    for _ in range(60):
+        rig_60.update_follow(target, 0.0, 1.0 / 60.0)
+
+    assert rig_30.follow_position.x == pytest.approx(rig_60.follow_position.x)
+    assert rig_30.follow_position.y == pytest.approx(rig_60.follow_position.y)
+
+
+def test_follow_heading_tracks_target(rig):
+    rig.update_follow(Point2D(0.0, 0.0), 0.0, 1.0 / 60.0)
+    rig.update_follow(Point2D(0.0, 0.0), pi / 2.0, 1.0 / 60.0)
+
+    assert 0.0 < rig.follow_heading < pi / 2.0
+
+
+def test_follow_heading_uses_shortest_angular_path(rig):
+    rig.update_follow(Point2D(0.0, 0.0), pi - 0.05, 1.0 / 60.0)
+    rig.update_follow(Point2D(0.0, 0.0), -pi + 0.05, 1.0 / 60.0)
+
+    # The heading should remain close to the pi boundary rather than
+    # rotating almost a full revolution.
+    assert abs(abs(rig.follow_heading) - pi) < 0.1
+
+
+def test_follow_camera_requires_initialized_follow_state(rig):
+    with pytest.raises(RuntimeError, match="update_follow"):
+        rig.get_follow_camera()
+
+
+def test_follow_camera_places_vehicle_at_below_center_anchor(rig):
+    position = Point2D(12.0, -7.0)
+
+    rig.update_follow(position, 0.0, 1.0 / 60.0)
+    camera = rig.get_follow_camera()
+
+    assert camera.world_to_screen(position) == pytest.approx(rig.follow_anchor)
+
+
+def test_follow_anchor_is_at_58_percent_viewport_height(rig):
+    assert rig.follow_anchor == pytest.approx((600.0, 464.0))
+
+
+def test_follow_camera_rotates_vehicle_heading_to_screen_up(rig):
+    position = Point2D(12.0, -7.0)
+    heading = pi / 2.0
+
+    rig.update_follow(position, heading, 1.0 / 60.0)
+    camera = rig.get_follow_camera()
+
+    vehicle_screen = camera.world_to_screen(position)
+    forward_point = Point2D(
+        position.x,
+        position.y + 1.0,
+    )
+    forward_screen = camera.world_to_screen(forward_point)
+
+    assert vehicle_screen == pytest.approx(rig.follow_anchor)
+    assert forward_screen[0] == pytest.approx(vehicle_screen[0])
+    assert forward_screen[1] < vehicle_screen[1]
+
+
+def test_follow_updates_do_not_change_overview_camera(rig):
+    before = rig.get_camera()
+
+    rig.update_follow(Point2D(100.0, 200.0), 1.2, 1.0 / 60.0)
+    rig.update_follow(Point2D(-50.0, 70.0), 2.0, 1.0 / 60.0)
+
+    after = rig.get_camera()
+
+    assert after.min_x == pytest.approx(before.min_x)
+    assert after.max_x == pytest.approx(before.max_x)
+    assert after.min_y == pytest.approx(before.min_y)
+    assert after.max_y == pytest.approx(before.max_y)
+
+
+def test_reset_follow_clears_follow_state(rig):
+    rig.update_follow(Point2D(10.0, 20.0), 1.0, 1.0 / 60.0)
+
+    rig.reset_follow()
+
+    assert rig.follow_position is None
+    assert rig.follow_heading is None
+
+
+def test_follow_update_rejects_invalid_position(rig):
+    with pytest.raises(TypeError, match="position"):
+        rig.update_follow((1.0, 2.0), 0.0, 1.0 / 60.0)
+
+
+@pytest.mark.parametrize(
+    "heading",
+    [float("nan"), float("inf"), True, "0"],
+)
+def test_follow_update_rejects_invalid_heading(rig, heading):
+    with pytest.raises(ValueError, match="heading"):
+        rig.update_follow(Point2D(0.0, 0.0), heading, 1.0 / 60.0)
+
+
+@pytest.mark.parametrize(
+    "delta_time",
+    [-1.0, float("nan"), float("inf"), True, "0.016"],
+)
+def test_follow_update_rejects_invalid_delta_time(rig, delta_time):
+    with pytest.raises(ValueError, match="delta_time"):
+        rig.update_follow(Point2D(0.0, 0.0), 0.0, delta_time)
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "message"),
+    [
+        ({"follow_anchor_y": 0.49}, "follow_anchor_y"),
+        ({"follow_anchor_y": 1.01}, "follow_anchor_y"),
+        ({"follow_anchor_y": float("nan")}, "follow_anchor_y"),
+        ({"position_smoothing_time": 0.0}, "position_smoothing_time"),
+        ({"heading_smoothing_time": -0.1}, "heading_smoothing_time"),
+    ],
+)
+def test_constructor_rejects_invalid_follow_configuration(kwargs, message):
+    with pytest.raises(ValueError, match=message):
+        CameraRig(
+            create_oval_track(),
+            viewport=(0, 0, 1200, 800),
+            **kwargs,
+        )
+
+
+def test_overview_and_follow_zoom_start_equal(rig: CameraRig) -> None:
+    assert rig.overview_zoom == pytest.approx(1.0)
+    assert rig.follow_zoom == pytest.approx(1.0)
+
+
+def test_overview_zoom_does_not_change_follow_zoom(rig: CameraRig) -> None:
+    rig.zoom_at((600.0, 400.0), 2.0)
+
+    assert rig.overview_zoom == pytest.approx(2.0)
+    assert rig.follow_zoom == pytest.approx(1.0)
+
+
+def test_follow_zoom_does_not_change_overview_zoom(rig: CameraRig) -> None:
+    rig.update_follow(Point2D(10.0, 5.0), 0.0, 1.0)
+    rig.zoom_follow(2.0)
+
+    assert rig.follow_zoom == pytest.approx(2.0)
+    assert rig.overview_zoom == pytest.approx(1.0)
+
+
+def test_follow_zoom_keeps_vehicle_at_screen_anchor(rig: CameraRig) -> None:
+    position = Point2D(10.0, 5.0)
+    rig.update_follow(position, 0.0, 1.0)
+
+    before = rig.get_follow_camera().world_to_screen(position)
+
+    rig.zoom_follow(2.0)
+
+    after = rig.get_follow_camera().world_to_screen(position)
+
+    assert after == pytest.approx(before)
+    assert after == pytest.approx(rig.follow_anchor)
+
+
+def test_follow_zoom_is_clamped_to_limits(rig: CameraRig) -> None:
+    assert rig.zoom_follow(100.0) == pytest.approx(4.0)
+    assert rig.zoom_follow(0.001) == pytest.approx(0.5)
+
+
+def test_follow_zoom_rejects_invalid_factor(rig: CameraRig) -> None:
+    for factor in (0.0, -1.0, float("inf"), float("nan"), True, "2"):
+        with pytest.raises(ValueError, match="factor"):
+            rig.zoom_follow(factor)  # type: ignore[arg-type]
+
+
+def test_reset_restores_both_zoom_levels(rig: CameraRig) -> None:
+    rig.zoom_at((600.0, 400.0), 2.0)
+    rig.zoom_follow(3.0)
+
+    rig.reset()
+
+    assert rig.overview_zoom == pytest.approx(1.0)
+    assert rig.follow_zoom == pytest.approx(1.0)
+
+
+def test_interpolation_returns_start_at_zero(rig: CameraRig) -> None:
+    start = rig.get_camera()
+    rig.update_follow(Point2D(20.0, 10.0), 1.0, 1.0)
+    target = rig.get_follow_camera()
+
+    result = rig.interpolate_cameras(start, target, 0.0)
+
+    assert result is start
+
+
+def test_interpolation_returns_target_at_one(rig: CameraRig) -> None:
+    start = rig.get_camera()
+    rig.update_follow(Point2D(20.0, 10.0), 1.0, 1.0)
+    target = rig.get_follow_camera()
+
+    result = rig.interpolate_cameras(start, target, 1.0)
+
+    assert result is target
+
+
+def test_interpolation_blends_camera_centre(rig: CameraRig) -> None:
+    start = rig.get_camera()
+
+    rig.update_follow(Point2D(20.0, 10.0), 0.0, 1.0)
+    target = rig.get_follow_camera()
+
+    result = rig.interpolate_cameras(start, target, 0.5)
+
+    expected_x = (start.center.x + target.center.x) / 2.0
+    expected_y = (start.center.y + target.center.y) / 2.0
+
+    assert result.center.x == pytest.approx(expected_x)
+    assert result.center.y == pytest.approx(expected_y)
+
+
+def test_interpolation_blends_screen_anchor(rig: CameraRig) -> None:
+    start = rig.get_camera()
+
+    rig.update_follow(Point2D(20.0, 10.0), 0.0, 1.0)
+    target = rig.get_follow_camera()
+
+    result = rig.interpolate_cameras(start, target, 0.5)
+
+    expected_x = (start.screen_anchor[0] + target.screen_anchor[0]) / 2.0
+    expected_y = (start.screen_anchor[1] + target.screen_anchor[1]) / 2.0
+
+    assert result.screen_anchor == pytest.approx((expected_x, expected_y))
+
+
+def test_interpolation_blends_zoom_logarithmically(rig: CameraRig) -> None:
+    start = rig.get_camera()
+
+    rig.zoom_at((600.0, 400.0), 4.0)
+    target = rig.get_camera()
+
+    result = rig.interpolate_cameras(start, target, 0.5)
+
+    assert result.world_width == pytest.approx((start.world_width * target.world_width) ** 0.5)
+    assert result.world_height == pytest.approx((start.world_height * target.world_height) ** 0.5)
+
+
+def test_interpolation_uses_shortest_rotation_path(rig: CameraRig) -> None:
+    start = Camera(
+        viewport_x=0,
+        viewport_y=0,
+        viewport_width=1200,
+        viewport_height=800,
+        min_x=-10.0,
+        max_x=10.0,
+        min_y=-10.0,
+        max_y=10.0,
+        rotation=3.0,
+    )
+
+    target = Camera(
+        viewport_x=0,
+        viewport_y=0,
+        viewport_width=1200,
+        viewport_height=800,
+        min_x=-10.0,
+        max_x=10.0,
+        min_y=-10.0,
+        max_y=10.0,
+        rotation=-3.0,
+    )
+
+    result = rig.interpolate_cameras(start, target, 0.5)
+
+    assert abs(result.rotation) == pytest.approx(pi)
+
+
+def test_interpolation_preserves_camera_compatibility(rig: CameraRig) -> None:
+    start = rig.get_camera()
+    rig.update_follow(Point2D(20.0, 10.0), 0.0, 1.0)
+    target = rig.get_follow_camera()
+
+    result = rig.interpolate_cameras(start, target, 0.5)
+
+    assert result.viewport_x == start.viewport_x
+    assert result.viewport_y == start.viewport_y
+    assert result.viewport_width == start.viewport_width
+    assert result.viewport_height == start.viewport_height
+    assert result.padding == start.padding
+
+
+@pytest.mark.parametrize(
+    "progress",
+    [-0.1, 1.1, float("nan"), float("inf"), float("-inf"), True, "0.5"],
+)
+def test_interpolation_rejects_invalid_progress(
+    rig: CameraRig,
+    progress: object,
+) -> None:
+    camera = rig.get_camera()
+
+    with pytest.raises(ValueError, match="progress"):
+        rig.interpolate_cameras(
+            camera,
+            camera,
+            progress,  # type: ignore[arg-type]
+        )
+
+
+def test_interpolation_rejects_invalid_camera_types(rig: CameraRig) -> None:
+    camera = rig.get_camera()
+
+    with pytest.raises(TypeError, match="start"):
+        rig.interpolate_cameras("invalid", camera, 0.5)  # type: ignore[arg-type]
+
+    with pytest.raises(TypeError, match="target"):
+        rig.interpolate_cameras(camera, "invalid", 0.5)  # type: ignore[arg-type]
+
+
+def test_interpolation_rejects_mismatched_viewports(rig: CameraRig) -> None:
+    start = rig.get_camera()
+
+    target = Camera(
+        viewport_x=0,
+        viewport_y=0,
+        viewport_width=1000,
+        viewport_height=800,
+        min_x=-10.0,
+        max_x=10.0,
+        min_y=-10.0,
+        max_y=10.0,
+    )
+
+    with pytest.raises(ValueError, match="viewport and padding"):
+        rig.interpolate_cameras(start, target, 0.5)
+
+
+def test_interpolation_rejects_mismatched_padding(rig: CameraRig) -> None:
+    start = rig.get_camera()
+
+    target = Camera(
+        viewport_x=0,
+        viewport_y=0,
+        viewport_width=1200,
+        viewport_height=800,
+        min_x=-10.0,
+        max_x=10.0,
+        min_y=-10.0,
+        max_y=10.0,
+        padding=20,
+    )
+
+    with pytest.raises(ValueError, match="viewport and padding"):
+        rig.interpolate_cameras(start, target, 0.5)

@@ -1016,3 +1016,42 @@ def test_reset_after_off_track_preserves_classical_driving_mode(simulator):
     assert session.driving_mode is DrivingMode.CLASSICAL
     assert not session.latest_snapshot.terminated
     assert session.latest_snapshot.step_count == 0
+
+
+def test_session_exposes_simulator_track(session, track):
+    assert session.track is track
+
+
+def test_switching_camera_mode(session):
+    session.set_camera_mode(CameraMode.FOLLOW)
+
+    assert session.camera_mode is CameraMode.FOLLOW
+
+
+def test_switching_camera_mode_preserves_driving_mode(session):
+    session.set_driving_mode(DrivingMode.MANUAL)
+    session.set_camera_mode(CameraMode.FOLLOW)
+
+    assert session.driving_mode is DrivingMode.MANUAL
+
+
+def test_switching_camera_mode_preserves_simulation_state(session):
+    session.advance_frame(1 / 60)
+
+    snapshot_before = session.latest_snapshot
+
+    session.set_camera_mode(CameraMode.FOLLOW)
+
+    assert session.latest_snapshot is snapshot_before
+
+
+def test_set_camera_mode_rejects_invalid_type(session):
+    with pytest.raises(TypeError):
+        session.set_camera_mode("follow")
+
+
+def test_set_camera_mode_rejects_terminated_application(session):
+    session.terminate()
+
+    with pytest.raises(RuntimeError):
+        session.set_camera_mode(CameraMode.FOLLOW)
