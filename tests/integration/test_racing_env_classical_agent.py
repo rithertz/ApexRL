@@ -1,6 +1,7 @@
 """Integration tests for the classical racing agent with RacingEnv."""
 
 import numpy as np
+import pytest
 
 from apexrl.agents import ClassicalRacingAgent
 from apexrl.environment.config import RacingEnvConfig
@@ -65,6 +66,9 @@ def test_classical_agent_completes_lap_through_gymnasium_environment():
 
     assert info["reward_terminal"] == env.env_config.lap_completion_bonus
 
-    assert info["episode_return"] == (
-        info["reward_progress_total"] + info["reward_shaping_total"] + info["reward_terminal_total"]
+    assert info["episode_return"] == pytest.approx(
+        info["reward_progress_total"]
+        + info["reward_shaping_total"]
+        + info["reward_terminal_total"],
+        abs=1e-9,
     )
