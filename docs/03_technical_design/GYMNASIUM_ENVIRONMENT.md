@@ -1,6 +1,6 @@
 # ApexRL — Gymnasium Racing Environment
 
-**Status:** Design approved; implementation not started.  
+**Status:** Implemented and locally validated; GitHub Actions verification is in progress.  
 **Target module:** `src/apexrl/environment/`  
 **Primary wrapper:** `RacingEnv`  
 **Simulator dependency:** `RacingSimulator`  
@@ -8,7 +8,7 @@
 
 ## 1. Purpose and architecture
 
-The environment adapts the existing headless simulator to the Gymnasium API. It owns race-level lifecycle, observation construction, action conversion, action repeat, reward calculation, time limits and episode metrics.
+The environment adapts the existing headless simulator to the Gymnasium API. It owns race-level lifecycle, observation construction, action conversion, action repeat, reward calculation, time limits and episode metrics. The implementation is in `src/apexrl/environment/`; policy evaluation and the classical baseline CLI are in `src/apexrl/evaluation/`.
 
 It must reuse the existing implementation of vehicle dynamics, track geometry, progress tracking, sensors and off-track detection. It must not duplicate physics or import Pygame.
 
@@ -292,7 +292,7 @@ Average speed must use actual path distance travelled. The implementation should
 - Record track identity, vehicle/sensor/progress/environment configs, seed and code revision in experiment metadata.
 - Simulator step exception atomicity is a known limitation documented in the simulator design; address it before long training runs if tests show it can compromise state integrity.
 
-## 10. Implementation layout
+## 10. Implemented layout
 
 Initial proposed files:
 
@@ -330,9 +330,9 @@ Pure observation and reward helpers should be independently testable. `RacingEnv
 9. Stable-Baselines3 environment checker passes.
 10. The existing `ClassicalRacingAgent` completes/evaluates through the wrapper without changing its controller implementation; compare lap time, average speed, progress and off-track outcome with the existing headless baseline.
 
-No PPO training should begin until these gates pass and the classical wrapper baseline is documented.
+PPO training remains gated on the final CI pass, telemetry-contract audit, headless throughput profiling and a documented classical wrapper baseline.
 
-## 12. Incremental implementation plan
+## 12. Implemented validation and current follow-up
 
 1. Freeze this design document and update the repository roadmap/README references.
 2. Inspect exact current model/projection/sensor APIs and implement pure observation and reward helpers.
