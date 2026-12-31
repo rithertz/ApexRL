@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import isfinite
+from math import cos, isfinite, sin
 from numbers import Integral, Real
 
 from apexrl.track.geometry import Point2D
@@ -17,8 +17,8 @@ class Camera:
     World coordinates use +X right and +Y up.
     Screen coordinates use +X right and +Y down.
 
-    The camera preserves the world aspect ratio and centres the rendered
-    world bounds inside the viewport.
+    The camera preserves world aspect ratio and supports rotation around
+    a world-space centre, with an optional off-centre screen-space anchor.
     """
 
     viewport_x: int
@@ -32,6 +32,9 @@ class Camera:
     max_y: float
 
     padding: int = 40
+    rotation: float = 0.0
+    target_screen_x: float | None = None
+    target_screen_y: float | None = None
 
     def __post_init__(self) -> None:
         """Validate and normalize camera configuration."""
@@ -58,7 +61,7 @@ class Camera:
 
             object.__setattr__(self, name, value)
 
-        for name in ("min_x", "max_x", "min_y", "max_y"):
+        for name in ("min_x", "max_x", "min_y", "max_y", "rotation"):
             value = getattr(self, name)
 
             if isinstance(value, bool) or not isinstance(value, Real):
@@ -86,6 +89,23 @@ class Camera:
         if self.viewport_height <= 2 * self.padding:
             raise ValueError("Vertical padding leaves no usable viewport.")
 
+        for name in ("target_screen_x", "target_screen_y"):
+            value = getattr(self, name)
+
+            if value is not None:
+                if isinstance(value, bool) or not isinstance(value, Real):
+                    raise ValueError(f"{name} must be a finite number or None.")
+
+                try:
+                    value = float(value)
+                except (OverflowError, TypeError, ValueError) as error:
+                    raise ValueError(f"{name} must be a finite number or None.") from error
+
+                if not isfinite(value):
+                    raise ValueError(f"{name} must be a finite number or None.")
+
+                object.__setattr__(self, name, value)
+
     @classmethod
     def from_track(
         cls,
@@ -95,25 +115,7 @@ class Camera:
         padding: int = 40,
         world_margin: float = 0.10,
     ) -> Camera:
-        """Create a camera that fits the complete track into a viewport.
-
-        The bounds are calculated from the actual track boundaries,
-        expanded by a proportional world-space margin.
-
-        Args:
-            track: Validated racing track.
-            viewport: (x, y, width, height) screen rectangle.
-            padding: Minimum screen-space padding in pixels.
-            world_margin: Extra world-space margin as a fraction of
-                the track's width and height.
-
-        Returns:
-            A camera fitted to the track.
-
-        Raises:
-            TypeError: If track is not a Track.
-            ValueError: If viewport or world_margin is invalid.
-        """
+        """Create a camera that fits the complete track into a viewport."""
 
         if not isinstance(track, Track):
             raise TypeError("track must be a Track instance.")
@@ -165,6 +167,14 @@ class Camera:
         return self.max_y - self.min_y
 
     @property
+    def center(self) -> Point2D:
+        """Return the world-space camera centre."""
+        return Point2D(
+            (self.min_x + self.max_x) / 2.0,
+            (self.min_y + self.max_y) / 2.0,
+        )
+
+    @property
     def scale(self) -> float:
         """Uniform number of screen pixels per world-space metre."""
 
@@ -188,13 +198,25 @@ class Camera:
 
     @property
     def offset_x(self) -> float:
-        """Horizontal screen offset used to centre the world bounds."""
+        """Horizontal offset of the unrotated world rectangle."""
         return self.viewport_x + (self.viewport_width - self.rendered_width) / 2.0
 
     @property
     def offset_y(self) -> float:
-        """Vertical screen offset used to centre the world bounds."""
+        """Vertical offset of the unrotated world rectangle."""
         return self.viewport_y + (self.viewport_height - self.rendered_height) / 2.0
+
+    @property
+    def screen_anchor(self) -> tuple[float, float]:
+        """Screen position corresponding to the world-space camera centre."""
+        return (
+            self.target_screen_x
+            if self.target_screen_x is not None
+            else self.viewport_x + self.viewport_width / 2.0,
+            self.target_screen_y
+            if self.target_screen_y is not None
+            else self.viewport_y + self.viewport_height / 2.0,
+        )
 
     def world_to_screen(
         self,
@@ -202,16 +224,27 @@ class Camera:
     ) -> tuple[float, float]:
         """Convert a world-space point into floating-point screen coordinates.
 
-        The returned coordinates are deliberately not rounded.
-        Drawing code can round them when passing them to Pygame.
+        Rotation is applied around the camera centre. Positive rotation
+        follows the mathematical counterclockwise convention in world space.
         """
 
         if not isinstance(point, Point2D):
             raise TypeError("point must be a Point2D instance.")
 
-        screen_x = self.offset_x + (point.x - self.min_x) * self.scale
+        center = self.center
+        dx = point.x - center.x
+        dy = point.y - center.y
 
-        screen_y = self.offset_y + self.rendered_height - (point.y - self.min_y) * self.scale
+        cos_angle = cos(self.rotation)
+        sin_angle = sin(self.rotation)
+
+        rotated_x = dx * cos_angle - dy * sin_angle
+        rotated_y = dx * sin_angle + dy * cos_angle
+
+        anchor_x, anchor_y = self.screen_anchor
+
+        screen_x = anchor_x + rotated_x * self.scale
+        screen_y = anchor_y - rotated_y * self.scale
 
         return screen_x, screen_y
 
@@ -220,7 +253,7 @@ class Camera:
         screen_x: float,
         screen_y: float,
     ) -> Point2D:
-        """Convert screen coordinates back into world-space coordinates."""
+        """Convert screen coordinates back into world coordinates."""
 
         coordinates = []
 
@@ -242,9 +275,20 @@ class Camera:
             coordinates.append(value)
 
         screen_x, screen_y = coordinates
+        anchor_x, anchor_y = self.screen_anchor
 
-        world_x = self.min_x + (screen_x - self.offset_x) / self.scale
+        rotated_x = (screen_x - anchor_x) / self.scale
+        rotated_y = (anchor_y - screen_y) / self.scale
 
-        world_y = self.min_y + (self.offset_y + self.rendered_height - screen_y) / self.scale
+        cos_angle = cos(self.rotation)
+        sin_angle = sin(self.rotation)
 
-        return Point2D(world_x, world_y)
+        dx = rotated_x * cos_angle + rotated_y * sin_angle
+        dy = -rotated_x * sin_angle + rotated_y * cos_angle
+
+        center = self.center
+
+        return Point2D(
+            center.x + dx,
+            center.y + dy,
+        )

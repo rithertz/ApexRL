@@ -1,13 +1,15 @@
 # ApexRL — Headless Racing Simulator Design
 
-**Status:** Headless simulator implemented; interactive application and Gymnasium wrapper remain future work.  
-**Implementation:** `src/apexrl/core/simulator.py`, `src/apexrl/models/simulation.py`  
-**Tests:** `tests/core/test_simulator.py`, `tests/models/test_simulation.py`
+**Status:** Headless simulator and interactive application integration implemented; Gymnasium wrapper remains future work.  
+**Implementation:** `src/apexrl/core/simulator.py`, `src/apexrl/models/simulation.py`, `src/apexrl/application/session.py`  
+**Tests:** `tests/core/test_simulator.py`, `tests/models/test_simulation.py`, `tests/application/test_session.py`
 
 ## 1. Purpose and Boundary
-`RacingSimulator` composes vehicle dynamics, track containment, stateful progress and stateless ray sensing into a deterministic fixed-step episode. It is the simulation engine for classical experiments and the future Gymnasium environment.
+`RacingSimulator` composes vehicle dynamics, track containment, stateful progress and stateless ray sensing into a deterministic fixed-step episode. It is the simulation engine for classical experiments and the Gymnasium environment.
 
 It is deliberately headless. It does not create windows, process input, select a controller, calculate reward, define Gymnasium spaces or depend on an RL algorithm.
+
+The interactive application is layered above it. `ApplicationSession` owns application-facing scheduling and controller selection, then calls the simulator for each scheduled physics step. `PygameApplication` owns the desktop event loop and rendering. Neither the simulator nor its physics timestep depends on the render cadence.
 
 ## 2. Responsibilities
 
@@ -20,6 +22,8 @@ It is deliberately headless. It does not create windows, process input, select a
 | `RacingSimulator` | Episode lifecycle and fixed-step orchestration |
 | `SimulationSnapshot` | Immutable public view of a simulation instant |
 | Agent | Produces `VehicleControl`; caller owns it |
+| `ApplicationSession` | Schedules and executes simulation steps, selects manual/classical control and retains presentation history |
+| `PygameApplication` | Window/input/event loop and rendering integration |
 | Renderer | Read-only observer; never advances physics |
 
 ## 3. Construction
@@ -54,7 +58,9 @@ Containment currently tests the vehicle reference point with `Track.contains_poi
 The simulator does not define race completion. ProgressTracker's lap index is a geometric wrap index, not a validated race-manager decision.
 
 ## 8. Determinism and Rendering
-The simulator advances only when `step()` is called. A renderer must never call step or mutate simulator state. An application should schedule fixed physics updates independently of render frequency. Record track geometry/identity, configs, initial state, controller/policy revision and random seed for reproducible runs.
+The simulator advances only when `step()` is called. A renderer must never call step or mutate simulator state. The application session schedules fixed physics updates independently of render frequency. Record track geometry/identity, configs, initial state, controller/policy revision and random seed for reproducible runs.
+
+The interactive Pygame application is a presentation and control shell for manual and classical driving. It does not make the simulator real-time dependent; the same headless simulator can be driven without opening a window.
 
 ## 9. Exception Atomicity Limitation
 Reset is staged before commit; step is not fully transactional. Vehicle and progress objects may be mutated before sensor measurement and snapshot construction complete. An unexpected downstream exception could leave internal state ahead of the last published snapshot. This is a robustness improvement to address before long training runs, with a regression test proving failed steps do not partially advance state.
@@ -63,4 +69,4 @@ Reset is staged before commit; step is not fully transactional. Vehicle and prog
 The future environment should wrap this simulator rather than duplicate physics. It will own observation normalization, reward, action-repeat, time-limit truncation and race-level completion. `reset(seed, options)` and `step(action)` must follow Gymnasium semantics. These choices are not implied by the current simulator API and must be specified before implementation.
 
 ## 11. Verification
-Current tests cover initialization, default/custom reset, invalid starts, reset atomicity, fixed-step advancement, progress/sensor integration, off-track termination, snapshot semantics and post-termination rejection. The classical baseline script exercises a complete oval lap.
+Current tests cover initialization, default/custom reset, invalid starts, reset atomicity, fixed-step advancement, progress/sensor integration, off-track termination, snapshot semantics and post-termination rejection. The classical baseline script exercises a complete oval lap. Application-session tests separately cover frame scheduling, controller selection, pause/resume/reset, mode changes and bounded trajectory history.

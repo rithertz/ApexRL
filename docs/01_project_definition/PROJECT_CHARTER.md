@@ -6,7 +6,7 @@
 ## 2. Project Overview
 ApexRL is a two-person academic research and engineering project focused on a single-agent autonomous racing system using Deep Reinforcement Learning. The intended end-to-end system consists of a custom top-down 2D racing simulator, simplified vehicle dynamics, track geometry and sensing, a Gymnasium-compatible environment, PPO training, controlled evaluation and a visual demonstration.
 
-The project is developed in layers. Deterministic simulation foundations and a classical controller baseline exist on `develop`; the learning environment and training pipeline remain future work.
+The project is developed in layers. Deterministic simulation foundations, a classical controller baseline and an interactive Pygame application now exist on `develop`; the learning environment and training pipeline remain future work.
 
 ## 3. Research Question
 How effectively can a Deep Reinforcement Learning agent learn autonomous racing strategies, and how does training across diverse track configurations influence its ability to generalise to unseen circuits?
@@ -38,7 +38,8 @@ How effectively can a Deep Reinforcement Learning agent learn autonomous racing 
 | Sensor | Configurable boundary rays | Implemented/tested |
 | Simulator | Fixed-step 2D engine | Headless simulator implemented |
 | Classical control | Pure Pursuit + speed control | Implemented; baseline script |
-| Visualization | Pygame-ce | Camera/drawing primitives; interactive UI pending |
+| Visualization | Pygame-ce | Renderer, HUD, interactive application and launcher implemented |
+| Application orchestration | Session + fixed-step scheduler | Implemented; manual/classical control and lifecycle operations |
 | RL interface | Gymnasium | Not implemented |
 | Learning | PPO / Stable-Baselines3 | Training pipeline not implemented |
 | Evaluation | Reproducible multi-track protocol | Planned |
@@ -64,6 +65,6 @@ Planned metrics include episode completion rate, lap time, average/maximum speed
 - Keep CPU-only development viable; do not assume CUDA.
 
 ## 10. Project Status
-On `develop`, repository foundation, vehicle dynamics, track geometry/containment, projection, progress tracking, ray measurement, headless simulator, oval preset, classical controller, baseline script and visualization primitives are implemented.
+On `develop`, repository foundation, vehicle dynamics, track geometry/containment, projection, progress tracking, ray measurement, headless simulator, oval preset, classical controller, baseline script, visualization components, application session and interactive Pygame application are implemented.
 
-The interactive Pygame application, Gymnasium environment, final observation/action/reward specification, PPO training, procedural generation and formal generalisation experiments remain outstanding. The [Project Roadmap](PROJECT_ROADMAP.md) is the operational status source of truth.
+The Gymnasium environment, final observation/action/reward specification, PPO training, procedural generation and formal generalisation experiments remain outstanding. The [Project Roadmap](PROJECT_ROADMAP.md) is the operational status source of truth.

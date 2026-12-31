@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from math import isfinite
-from numbers import Real
+from numbers import Integral, Real
 
 import pygame
 
-from apexrl.application.state import ApplicationState
+from apexrl.application.state import ApplicationState, ApplicationStatus
 from apexrl.models.simulation import SimulationSnapshot
 from apexrl.visualization.theme import ApexTheme
 
@@ -71,12 +71,39 @@ class HUDRenderer:
         if isinstance(fps, bool) or not isinstance(fps, Real):
             raise ValueError("fps must be None or a finite non-negative number.")
 
-        fps = float(fps)
+        try:
+            fps = float(fps)
+        except (OverflowError, TypeError, ValueError) as error:
+            raise ValueError("fps must be None or a finite non-negative number.") from error
 
         if not isfinite(fps) or fps < 0.0:
             raise ValueError("fps must be None or a finite non-negative number.")
 
         return fps
+
+    @staticmethod
+    def _status_display(
+        snapshot: SimulationSnapshot,
+        application_state: ApplicationState,
+        theme: ApexTheme,
+    ) -> tuple[str, tuple[int, int, int]]:
+        """Resolve the displayed lifecycle status and its semantic colour.
+
+        Application termination takes precedence over simulation state.
+        A simulation termination is reported separately as OFF TRACK.
+        """
+        palette = theme.palette
+
+        if application_state.status is ApplicationStatus.TERMINATED:
+            return "TERMINATED", palette.danger
+
+        if snapshot.terminated:
+            return "OFF TRACK", palette.danger
+
+        if application_state.status is ApplicationStatus.PAUSED:
+            return "PAUSED", palette.warning
+
+        return "RUNNING", palette.success
 
     def render(
         self,
@@ -88,16 +115,7 @@ class HUDRenderer:
         fps: float | None = None,
         margin: int = 20,
     ) -> None:
-        """Render telemetry panels over an existing racing scene.
-
-        Args:
-            surface: Destination Pygame surface.
-            snapshot: Latest immutable simulation snapshot.
-            application_state: Current immutable application state.
-            track_length: Total circuit length in metres.
-            fps: Optional externally measured render FPS.
-            margin: Screen-space margin around the HUD panels.
-        """
+        """Render telemetry panels over an existing racing scene."""
 
         if not isinstance(surface, pygame.Surface):
             raise TypeError("surface must be a pygame.Surface.")
@@ -111,16 +129,20 @@ class HUDRenderer:
         if isinstance(track_length, bool) or not isinstance(track_length, Real):
             raise ValueError("track_length must be a finite positive number.")
 
-        track_length = float(track_length)
+        try:
+            track_length = float(track_length)
+        except (OverflowError, TypeError, ValueError) as error:
+            raise ValueError("track_length must be a finite positive number.") from error
 
         if not isfinite(track_length) or track_length <= 0.0:
             raise ValueError("track_length must be a finite positive number.")
 
         fps = self._validate_fps(fps)
 
-        if isinstance(margin, bool) or not isinstance(margin, int) or margin < 0:
+        if isinstance(margin, bool) or not isinstance(margin, Integral) or margin < 0:
             raise ValueError("margin must be a non-negative integer.")
 
+        margin = int(margin)
         width, height = surface.get_size()
 
         if width <= 2 * margin or height <= 2 * margin:
@@ -205,9 +227,8 @@ class HUDRenderer:
 
         current_y += typography.small_size + 2
 
-        speed_text = f"{speed_kmh:6.1f} km/h"
         draw_text(
-            speed_text,
+            f"{speed_kmh:6.1f} km/h",
             inner_x,
             current_y,
             value_font,
@@ -319,16 +340,12 @@ class HUDRenderer:
 
         current_y += typography.small_size + spacing.space_2
 
-        # Lifecycle and progress-tracker status.
-        if snapshot.terminated:
-            status_text = "TERMINATED"
-            status_color = palette.danger
-        elif application_state.status.value == "paused":
-            status_text = "PAUSED"
-            status_color = palette.warning
-        else:
-            status_text = "RUNNING"
-            status_color = palette.success
+        # Lifecycle and simulation status.
+        status_text, status_color = self._status_display(
+            snapshot,
+            application_state,
+            self._theme,
+        )
 
         draw_text(
             status_text,
@@ -339,9 +356,8 @@ class HUDRenderer:
         )
 
         if fps is not None:
-            fps_text = f"{fps:.0f} FPS"
             fps_surface = label_font.render(
-                fps_text,
+                f"{fps:.0f} FPS",
                 True,
                 palette.text_secondary,
             )
