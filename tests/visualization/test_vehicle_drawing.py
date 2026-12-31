@@ -62,6 +62,59 @@ def test_draw_vehicle_renders_front_marker(surface, camera):
     assert count_color(surface, style.front_marker_color) > 0
 
 
+def test_draw_vehicle_renders_tyres(surface, camera):
+    style = VehicleStyle()
+    state = VehicleState(x=0.0, y=0.0, heading=0.0)
+
+    draw_vehicle(surface, state, camera, style)
+
+    assert count_color(surface, style.tyre_color) > 0
+
+
+def test_draw_vehicle_renders_cockpit(surface, camera):
+    style = VehicleStyle()
+    state = VehicleState(x=0.0, y=0.0, heading=0.0)
+
+    draw_vehicle(surface, state, camera, style)
+
+    assert count_color(surface, style.glass_color) > 0
+
+
+def test_draw_vehicle_renders_rear_wing_and_secondary_panels(
+    surface,
+    camera,
+):
+    style = VehicleStyle()
+    state = VehicleState(x=0.0, y=0.0, heading=0.0)
+
+    draw_vehicle(surface, state, camera, style)
+
+    assert count_color(surface, style.secondary_color) > 0
+
+
+def test_draw_vehicle_renders_shadow(surface, camera):
+    style = VehicleStyle()
+    state = VehicleState(x=0.0, y=0.0, heading=0.0)
+
+    draw_vehicle(surface, state, camera, style)
+
+    assert count_color(surface, style.shadow_color) > 0
+
+
+def test_vehicle_style_uses_gt3_visual_envelope():
+    style = VehicleStyle()
+
+    assert style.length == pytest.approx(4.6)
+    assert style.width == pytest.approx(2.0)
+
+
+def test_vehicle_style_preserves_trajectory_configuration():
+    style = VehicleStyle(trajectory_width=4)
+
+    assert style.trajectory_width == 4
+    assert style.trajectory_color == (123, 205, 183)
+
+
 def test_vehicle_heading_changes_rendered_orientation(surface, camera):
     horizontal = pygame.Surface((200, 200))
     vertical = pygame.Surface((200, 200))
@@ -211,3 +264,18 @@ def test_vehicle_style_rejects_invalid_color():
 def test_vehicle_style_rejects_invalid_line_width():
     with pytest.raises(ValueError):
         VehicleStyle(trajectory_width=0)
+
+
+@pytest.mark.parametrize(
+    "field_name",
+    [
+        "secondary_color",
+        "glass_color",
+        "tyre_color",
+        "shadow_color",
+        "highlight_color",
+    ],
+)
+def test_vehicle_style_rejects_invalid_new_colors(field_name):
+    with pytest.raises(ValueError):
+        VehicleStyle(**{field_name: (256, 0, 0)})

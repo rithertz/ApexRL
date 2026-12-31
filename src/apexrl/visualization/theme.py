@@ -33,45 +33,55 @@ def _validate_positive_integer(value: object, name: str) -> int:
 
 @dataclass(frozen=True, slots=True)
 class ApexPalette:
-    """Semantic colour palette for the Apex Performance Lab interface.
+    """Semantic colour palette for the Apex Performance Lab identity.
 
-    Colours are expressed as RGB tuples so they remain independent
-    of any particular rendering framework.
+    Colours are RGB tuples and remain independent of the rendering framework.
     """
 
     # Application surfaces
-    background: Color = (15, 19, 25)
-    surface: Color = (23, 29, 37)
-    surface_elevated: Color = (31, 39, 48)
-    border: Color = (53, 64, 76)
+    background: Color = (16, 20, 25)  # #101419 - Obsidian
+    surface: Color = (27, 34, 41)  # #1B2229 - Graphite
+    surface_elevated: Color = (37, 46, 54)  # #252E36
+    border: Color = (58, 69, 78)  # #3A454E
 
     # Text hierarchy
-    text_primary: Color = (235, 241, 246)
-    text_secondary: Color = (164, 177, 190)
-    text_muted: Color = (111, 126, 140)
+    text_primary: Color = (237, 241, 242)  # #EDF1F2
+    text_secondary: Color = (160, 173, 182)  # #A0ADB6
+    text_muted: Color = (116, 130, 140)  # #74828C
 
-    # Brand and interaction
-    accent: Color = (35, 197, 211)
-    accent_hover: Color = (75, 218, 228)
-    success: Color = (67, 190, 132)
-    warning: Color = (241, 180, 74)
-    danger: Color = (235, 85, 91)
+    # Brand and semantic interaction states
+    accent: Color = (34, 199, 201)  # #22C7C9 - Apex Cyan
+    accent_hover: Color = (128, 225, 223)  # #80E1DF
+    success: Color = (88, 185, 138)  # #58B98A
+    warning: Color = (230, 168, 75)  # #E6A84B
+    danger: Color = (224, 82, 82)  # #E05252
 
     # Racing environment
-    terrain: Color = (25, 39, 34)
-    road: Color = (48, 56, 65)
-    road_boundary: Color = (185, 197, 207)
-    centerline: Color = (112, 126, 139)
+    terrain: Color = (38, 55, 47)  # #26372F
+    road: Color = (52, 59, 66)  # #343B42
+    road_shoulder: Color = (89, 100, 95)  # #59645F
+    runoff: Color = (119, 119, 109)  # #77776D
+    road_boundary: Color = (215, 221, 222)  # #D7DDDE
+    centerline: Color = (125, 137, 142)  # #7D898E
+    road_marking: Color = (231, 232, 226)  # #E7E8E2
+    kerb_red: Color = (199, 68, 66)  # #C74442
+    kerb_light: Color = (231, 232, 226)  # #E7E8E2
 
-    # Vehicle and diagnostics
-    vehicle: Color = (35, 197, 211)
-    vehicle_outline: Color = (225, 240, 245)
-    trajectory: Color = (92, 205, 170)
-    pursuit_target: Color = (241, 180, 74)
-    pursuit_connection: Color = (244, 205, 125)
-    sensor_hit: Color = (67, 190, 132)
-    sensor_clear: Color = (241, 180, 74)
-    sensor_origin: Color = (235, 241, 246)
+    # Vehicle presentation
+    vehicle: Color = (34, 199, 201)  # Apex cyan livery
+    vehicle_outline: Color = (237, 241, 242)
+    vehicle_secondary: Color = (37, 46, 54)
+    vehicle_glass: Color = (20, 31, 39)
+    vehicle_tyre: Color = (13, 16, 19)
+    vehicle_shadow: Color = (10, 13, 16)
+
+    # Trajectory and diagnostics
+    trajectory: Color = (123, 205, 183)
+    pursuit_target: Color = (230, 168, 75)
+    pursuit_connection: Color = (230, 168, 75)
+    sensor_hit: Color = (88, 185, 138)
+    sensor_clear: Color = (230, 168, 75)
+    sensor_origin: Color = (237, 241, 242)
 
     def __post_init__(self) -> None:
         """Validate every palette colour."""
@@ -85,7 +95,12 @@ class ApexPalette:
 
 @dataclass(frozen=True, slots=True)
 class ApexTypography:
-    """Typography hierarchy used throughout the application."""
+    """Typography hierarchy used throughout the application.
+
+    System font families remain the initial fallback. Bundled font assets
+    will be introduced separately after their licences and loading strategy
+    have been verified.
+    """
 
     interface_family: str = "Segoe UI"
     monospace_family: str = "Cascadia Code"
