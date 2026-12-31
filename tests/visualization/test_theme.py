@@ -13,14 +13,37 @@ from apexrl.visualization.theme import (
 
 
 class TestApexPalette:
-    def test_default_palette_uses_expected_brand_colours(self) -> None:
+    def test_default_palette_uses_apex_motorsport_identity(self) -> None:
         palette = ApexPalette()
 
-        assert palette.background == (15, 19, 25)
-        assert palette.accent == (35, 197, 211)
-        assert palette.success == (67, 190, 132)
-        assert palette.warning == (241, 180, 74)
-        assert palette.danger == (235, 85, 91)
+        assert palette.background == (16, 20, 25)
+        assert palette.surface == (27, 34, 41)
+        assert palette.accent == (34, 199, 201)
+        assert palette.accent_hover == (128, 225, 223)
+
+        assert palette.terrain == (38, 55, 47)
+        assert palette.road == (52, 59, 66)
+        assert palette.road_shoulder == (89, 100, 95)
+        assert palette.runoff == (119, 119, 109)
+
+        assert palette.kerb_red == (199, 68, 66)
+        assert palette.kerb_light == (231, 232, 226)
+
+        assert palette.vehicle == palette.accent
+        assert palette.vehicle_glass == (20, 31, 39)
+        assert palette.vehicle_tyre == (13, 16, 19)
+
+        assert palette.success == (88, 185, 138)
+        assert palette.warning == (230, 168, 75)
+        assert palette.danger == (224, 82, 82)
+
+    def test_palette_has_distinct_semantic_surface_colours(self) -> None:
+        palette = ApexPalette()
+
+        assert palette.background != palette.surface
+        assert palette.surface != palette.surface_elevated
+        assert palette.terrain != palette.road
+        assert palette.road != palette.runoff
 
     def test_palette_is_immutable(self) -> None:
         palette = ApexPalette()

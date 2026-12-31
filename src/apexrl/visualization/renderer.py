@@ -55,6 +55,15 @@ class SimulationRenderer:
             road_color=palette.road,
             boundary_color=palette.road_boundary,
             centerline_color=palette.centerline,
+            shoulder_color=palette.road_shoulder,
+            runoff_color=palette.runoff,
+            kerb_red_color=palette.kerb_red,
+            kerb_light_color=palette.kerb_light,
+            road_marking_color=palette.road_marking,
+            runoff_fraction=0.035,
+            shoulder_fraction=0.035,
+            kerb_fraction=0.075,
+            kerb_segment_count=2,
         )
 
         self._vehicle_style = VehicleStyle(
@@ -62,6 +71,11 @@ class SimulationRenderer:
             outline_color=palette.vehicle_outline,
             front_marker_color=palette.warning,
             trajectory_color=palette.trajectory,
+            secondary_color=palette.vehicle_secondary,
+            glass_color=palette.vehicle_glass,
+            tyre_color=palette.vehicle_tyre,
+            shadow_color=palette.vehicle_shadow,
+            highlight_color=palette.accent_hover,
         )
 
         self._pursuit_style = PurePursuitStyle(
