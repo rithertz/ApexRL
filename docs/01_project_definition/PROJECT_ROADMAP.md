@@ -34,7 +34,7 @@
 - [ ] Consider transactional exception safety for simulator step.
 
 ## Phase 3 — Gymnasium Environment Integration
-**Status: Design approved and documented; implementation not started.**
+**Status: Core environment and evaluation implementation complete; final audit/CI and profiling remain.**
 
 Design specification: [GYMNASIUM_ENVIRONMENT.md](../03_technical_design/GYMNASIUM_ENVIRONMENT.md).
 
@@ -49,20 +49,23 @@ Design specification: [GYMNASIUM_ENVIRONMENT.md](../03_technical_design/GYMNASIU
 - [x] Define episode metrics and validation gates.
 
 ### Implementation and validation
-- [ ] Inspect exact projection/sensor APIs and implement pure observation helpers.
-- [ ] Implement pure reward/potential helpers and anti-exploitation tests.
-- [ ] Implement seeded RacingEnv.reset() and step().
-- [ ] Implement action repeat and early-stop semantics.
-- [ ] Test lap success, off-track termination and time-limit truncation.
-- [ ] Test complete reset integrity and deterministic rollouts.
-- [ ] Validate with Gymnasium check_env and Stable-Baselines3 environment checker.
-- [ ] Add random-action smoke tests and profile headless throughput/memory.
-- [ ] Evaluate the existing classical controller through the wrapper and compare metrics.
+- [x] Inspect exact projection/sensor APIs and implement pure observation helpers.
+- [x] Implement pure reward/potential helpers and reward edge-case tests.
+- [x] Implement `RacingEnv.reset()` and `step()` with deterministic fixed-start semantics.
+- [x] Implement action repeat and early-stop semantics.
+- [x] Test lap success, off-track termination and time-limit truncation.
+- [x] Test reset integrity and deterministic rollouts.
+- [x] Validate with Gymnasium `check_env` and Stable-Baselines3 environment checker.
+- [x] Add random-action smoke tests.
+- [x] Evaluate the existing classical controller through the wrapper; add multi-episode evaluation metrics and a CLI.
+- [ ] Audit completeness of `info` telemetry against the design contract.
+- [ ] Profile headless throughput and memory on the target CPU.
+- [ ] Record repeatability runs and the classical wrapper baseline in project documentation.
 
-**Exit criterion:** deterministic programmatic episodes pass Gymnasium/SB3 checks, reward behaviour is validated, and the classical baseline is reproducible through the wrapper without rendering.
+**Exit criterion:** core deterministic episodes pass Gymnasium/SB3 checks, reward behaviour is covered by tests, and the classical controller completes/evaluates through the wrapper without rendering. Final CI, telemetry audit and profiling remain before PPO.
 
 ## Phase 4 — Reinforcement Learning Training
-**Status: Not started; blocked on Phase 3 exit criteria.**
+**Status: Not started; blocked on remaining Phase 3 audit, CI and profiling items.**
 - [ ] Integrate Stable-Baselines3 PPO.
 - [ ] Establish CPU-compatible rollout and batch defaults.
 - [ ] Record hyperparameters and training seeds.
@@ -120,8 +123,8 @@ Joint: observation/reward design, reviews, interpretation and final delivery.
 | Weak conclusions | Multiple seeds and fixed evaluation conditions |
 
 ## Immediate Priorities
-1. Inspect exact current projection, progress and sensor APIs.
-2. Implement and test pure observation/reward helpers.
-3. Implement Gymnasium lifecycle and deterministic episode semantics.
-4. Validate Gymnasium/SB3 compatibility and reward anti-exploitation.
-5. Run the classical baseline through the wrapper before any PPO work.
+1. Complete the Gymnasium telemetry-contract audit and any resulting fixes.
+2. Confirm green GitHub Actions on the feature branch.
+3. Profile headless throughput and memory on the target CPU.
+4. Record reproducible classical-controller evaluation results.
+5. Begin PPO only after the Phase 3 exit criteria are closed.
