@@ -66,7 +66,9 @@ The interactive Pygame application is a presentation and control shell for manua
 Reset is staged before commit; step is not fully transactional. Vehicle and progress objects may be mutated before sensor measurement and snapshot construction complete. An unexpected downstream exception could leave internal state ahead of the last published snapshot. This is a robustness improvement to address before long training runs, with a regression test proving failed steps do not partially advance state.
 
 ## 10. Gymnasium Integration
-The future environment should wrap this simulator rather than duplicate physics. It will own observation normalization, reward, action-repeat, time-limit truncation and race-level completion. `reset(seed, options)` and `step(action)` must follow Gymnasium semantics. These choices are not implied by the current simulator API and must be specified before implementation.
+The Gymnasium environment wraps this simulator rather than duplicating physics. The approved environment contract is documented in [Gymnasium Environment Design](GYMNASIUM_ENVIRONMENT.md). The wrapper owns observation normalization, reward, action repeat, time-limit truncation and race-level completion. `reset(seed, options)` and `step(action)` follow Gymnasium semantics; these responsibilities remain outside the simulator.
+
+The initial environment uses the simulator's deterministic default spawn and fixed track. Four physics ticks are grouped into one agent decision. The wrapper interprets accepted signed progress for one-lap completion and uses the simulator's off-track termination as the authoritative boundary event. No Pygame component is part of this dependency path.
 
 ## 11. Verification
 Current tests cover initialization, default/custom reset, invalid starts, reset atomicity, fixed-step advancement, progress/sensor integration, off-track termination, snapshot semantics and post-termination rejection. The classical baseline script exercises a complete oval lap. Application-session tests separately cover frame scheduling, controller selection, pause/resume/reset, mode changes and bounded trajectory history.
