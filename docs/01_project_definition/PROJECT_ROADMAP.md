@@ -1,7 +1,7 @@
 # ApexRL — Project Roadmap
 
 **Project period:** December 2026 – April 2027  
-**Status basis:** implementation on the `develop` branch at the documentation update commit. A checked item denotes delivered code, not merely a proposed design.
+**Status basis:** implementation on the `develop` branch at the documentation update. A checked item denotes delivered code, not merely a proposed design.
 
 ## Phase 0 — Repository and Environment Foundation
 **Status: Complete**
@@ -24,7 +24,7 @@
 - [ ] Define final Gymnasium observation/action/reward contracts (Phase 3).
 
 ## Phase 2 — Custom Racing Simulator
-**Status: Headless simulator, classical baseline, visualization components and application scheduling foundation implemented; interactive application pending.**
+**Status: Headless simulator, classical baseline and interactive Pygame application implemented.**
 
 ### Simulation and classical baseline
 - [x] Fixed-step headless `RacingSimulator`.
@@ -35,9 +35,9 @@
 - [x] Combined classical racing agent.
 - [x] Headless classical baseline script.
 
-### Visualization and application foundation
+### Visualization and interactive application
 - [x] Immutable camera transformations and overview framing.
-- [x] `CameraRig` overview/follow framing, bounded zoom, cursor-anchored zoom and viewport resizing.
+- [x] `CameraRig` overview/follow framing, heading-aware rotation, time-based smoothing, bounded independent zoom, camera interpolation and viewport resizing.
 - [x] Immutable semantic visual theme (palette, typography and spacing).
 - [x] Track, vehicle and trajectory drawing.
 - [x] Pure Pursuit target diagnostics.
@@ -47,17 +47,18 @@
 - [x] Validated application/timing configuration and application lifecycle/mode state.
 - [x] Fixed-step wall-time scheduler with frame-delta clamping, catch-up limit, dropped-step accounting, pause handling and interpolation alpha.
 - [x] Stateless keyboard-state translation to normalized `VehicleControl` (WASD and arrow-key aliases; opposing steering keys cancel).
-- [ ] Interactive Pygame application/window and event loop.
-- [ ] Application runner/session orchestration connecting input, scheduler, simulator, agent and renderer.
-- [ ] Pause/resume/reset and display controls wired into the application.
-- [ ] Live classical-agent demonstration and complete telemetry presentation.
+- [x] Headless `ApplicationSession` connecting scheduler, simulator, manual/classical control, snapshots and bounded trajectory history.
+- [x] Session pause/resume/reset and driving/camera mode state transitions.
+- [x] Interactive `PygameApplication` with initialization/cleanup, event handling, manual/classical mode switching, camera transitions, zoom, resize handling and rendering.
+- [x] Desktop launcher at `scripts/run_interactive.py`.
+- [x] Interactive application and camera/session automated tests.
 - [ ] Additional hand-designed circuits.
 - [ ] Repeatability runs and recorded baseline series.
 - [ ] Consider transactional exception safety for simulator step.
 
-**Architecture constraint:** the scheduler does not own or advance the simulator; the future runner must execute each scheduled physics step. Rendering remains a read-only operation over snapshots and presentation diagnostics.
+**Architecture constraint:** the scheduler does not own or advance the simulator; `ApplicationSession` executes each scheduled physics step. Rendering remains a read-only operation over snapshots and presentation diagnostics. The Pygame layer owns window/input/presentation concerns and does not move physics into the renderer.
 
-**Exit criterion:** complete visual simulation with manual and classical-agent operation, repeatable classical-agent lap and documented baseline.
+**Exit criterion:** complete visual simulation with manual and classical-agent operation, repeatable classical-agent lap and documented baseline. The interactive application milestone is implemented and has been manually exercised; repeatability series and additional circuits remain open.
 
 ## Phase 3 — Gymnasium Environment Integration
 **Status: Not started**
@@ -117,6 +118,8 @@
 | Classical baseline script | `6fb630d` |
 | CameraRig, theme, renderer, HUD and application foundation | `d247486` |
 | Keyboard input translation and HUD lifecycle/validation hardening | `92aedde` |
+| Headless application session | `771d998` |
+| Interactive Pygame application and desktop launcher | `bd46b21` |
 
 ## Team Responsibilities
 Simulation/integration: physics, tracks, sensing, simulator, Gymnasium, visualization, tests and docs.  
@@ -136,9 +139,8 @@ Joint: observation/reward design, reviews, interpretation and final delivery.
 | Weak conclusions | Multiple seeds and fixed evaluation conditions |
 
 ## Immediate Priorities
-1. Build the application runner/event loop that connects keyboard input, application state, scheduler, simulator, classical agent, camera, renderer and HUD.
-2. Wire pause/resume, reset, driving-mode selection, camera mode, zoom and window resize handling.
-3. Demonstrate manual and classical driving in the interactive application.
-4. Repeat the classical baseline and record variability.
-5. Finalize Gymnasium observation, action, reward and episode semantics.
-6. Implement and validate Gymnasium before PPO training.
+1. Audit and harden the interactive application, camera resize/rotation edge cases and Pygame lifecycle warnings.
+2. Improve the visual presentation without changing validated simulation behaviour.
+3. Repeat the classical baseline and record variability.
+4. Finalize Gymnasium observation, action, reward and episode semantics.
+5. Implement and validate Gymnasium before PPO training.
