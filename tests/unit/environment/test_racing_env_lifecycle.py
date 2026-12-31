@@ -63,14 +63,10 @@ def test_step_info_exposes_transition_and_episode_telemetry():
     env = make_env(action_repeat=4)
     env.reset()
 
-    _, _, terminated, truncated, info = env.step(
-        np.array([0.0, 0.5, 0.0], dtype=np.float32)
-    )
+    _, _, terminated, truncated, info = env.step(np.array([0.0, 0.5, 0.0], dtype=np.float32))
 
     assert info["physics_steps"] == 4
-    assert info["progress_delta"] == pytest.approx(
-        info["net_progress"]
-    )
+    assert info["progress_delta"] == pytest.approx(info["net_progress"])
     assert info["terminated"] is terminated
     assert info["truncated"] is truncated
     assert info["termination_reason"] is None
