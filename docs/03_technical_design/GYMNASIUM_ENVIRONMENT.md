@@ -270,14 +270,16 @@ The scalar reward is not a replacement for experiment metrics. Maintain cumulati
 | `average_speed` | Physical distance travelled divided by elapsed simulated time; do not use net progress because reverse movement can cancel it |
 | `off_track` | True if off-track termination occurred |
 | `off_track_events` | Episode count; 0 or 1 for the initial single-agent episode |
-| `reward_progress` | Cumulative weighted or unweighted progress component; implementation must document and use one convention consistently |
-| `reward_shaping` | Cumulative weighted or unweighted shaping component; implementation must document and use one convention consistently |
+| `reward_progress_raw` | Cumulative unweighted progress component |
+| `reward_progress_weighted` | Cumulative progress component after the 2.0 coefficient |
+| `reward_shaping_raw` | Cumulative unweighted potential-shaping component |
+| `reward_shaping_weighted` | Cumulative shaping component after the 0.2 coefficient |
 | `reward_terminal` | Cumulative terminal outcome component |
 | `episode_return` | Sum of scalar rewards returned by the environment |
 
 Per-step `info` should also include the current reward components, raw accepted progress delta, actual repeated physics-step count, action-clipping flag, elapsed time, net progress and termination/truncation reason. Episode-end summaries should include all cumulative metrics.
 
-For reward diagnostics, choose and document whether component fields are reported before or after their scalar coefficients. Prefer reporting both raw and weighted components if the schema remains clear.
+Report both raw and weighted cumulative progress and shaping components using the explicit field names above. `reward_terminal` is already the terminal contribution (no additional coefficient). Per-step `info` should expose the same raw/weighted split.
 
 Average speed must use actual path distance travelled. The implementation should derive it from a documented simulator quantity or accumulate per-tick physical displacement; do not infer it from net progress.
 
@@ -343,7 +345,7 @@ No PPO training should begin until these gates pass and the classical wrapper ba
 
 ## 13. Known design caveats to validate
 
-- The exact local tangent and signed lateral-offset convention must be derived from the current `TrackProjection` and track geometry APIs before coding.
+- The source audit confirmed that `TrackProjection` already exposes `lateral_offset` (signed by the segment-tangent cross product) and `heading` (the projected segment heading). The observation helper should consume these fields directly; it must not duplicate projection or tangent calculations.
 - The progress tracker may report zero progress during ambiguous/rejected updates. This is intentional; diagnostics must make such events visible.
 - The simulator's current off-track check uses the vehicle reference point, not full vehicle footprint or swept-volume collision.
 - The current fixed start is suitable for deterministic environment correctness, not generalisation claims. Controlled seeded variation is a later experiment.
