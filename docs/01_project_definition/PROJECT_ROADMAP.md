@@ -58,7 +58,7 @@ Design specification: [GYMNASIUM_ENVIRONMENT.md](../03_technical_design/GYMNASIU
 - [x] Validate with Gymnasium `check_env` and Stable-Baselines3 environment checker.
 - [x] Add random-action smoke tests.
 - [x] Evaluate the existing classical controller through the wrapper; add multi-episode evaluation metrics and a CLI.
-- [ ] Audit completeness of `info` telemetry against the design contract.
+- [x] Audit and complete the `info` telemetry contract (per-decision progress/physics ticks, terminal flags/reason, lap time and off-track event count).
 - [ ] Profile headless throughput and memory on the target CPU.
 - [ ] Record repeatability runs and the classical wrapper baseline in project documentation.
 
