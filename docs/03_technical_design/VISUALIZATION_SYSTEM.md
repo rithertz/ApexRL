@@ -1,55 +1,68 @@
-# ApexRL — Simulator Visualization System
+# ApexRL — Visualization and Interactive Application System
 
-**Status:** Camera, camera rig, theme, drawing primitives, composed renderer and HUD implemented; interactive simulator application pending.  
-**Implementation:** `src/apexrl/visualization/`  
-**Tests:** `tests/visualization/`
+**Status:** Camera, camera rig, theme, drawing primitives, renderer, HUD, headless application session and interactive Pygame application implemented.  
+**Implementation:** `src/apexrl/visualization/`, `src/apexrl/application/`, `scripts/run_interactive.py`  
+**Tests:** `tests/visualization/`, `tests/application/`
 
-## 1. Purpose
+## 1. Purpose and Boundaries
 
 The visualization package maps simulation-world data into Pygame drawing operations. It is a read-only observer: it must not advance physics, control an agent, recalculate sensor intersections or mutate simulation models. Render cadence must not affect fixed-step physics.
 
-The application foundation also contains configuration, lifecycle state and a fixed-step scheduler. These are deliberately separate from the rendering layer and from the simulator itself.
+The application package coordinates lifecycle, input selection, fixed-step scheduling and simulator advancement without moving those responsibilities into rendering code. The Pygame application owns the desktop window, event loop and presentation.
 
 ## 2. Architecture
 
-- `camera.py`: immutable `Camera` world/screen transformations.
-- `camera_rig.py`: stateful overview/follow framing, zoom and viewport management; returns `Camera` values for rendering.
+- `camera.py`: immutable `Camera` world/screen transformations, rotation and off-centre screen anchor.
+- `camera_rig.py`: stateful overview/follow framing, smoothing, independent zoom, camera interpolation and viewport management.
 - `theme.py`: immutable `ApexPalette`, `ApexTypography`, `ApexSpacing` and `ApexTheme` semantic design tokens.
 - `drawing.py`: immutable drawing styles and low-level drawing functions.
-- `renderer.py`: `SimulationRenderer`, which composes drawing primitives for a simulation snapshot.
-- `hud.py`: `HUDRenderer`, which draws telemetry and application status.
-- `projection_debugger.py`: separate standalone projection diagnostic application, not the simulator UI.
+- `renderer.py`: `SimulationRenderer`, composing drawing primitives for a simulation snapshot.
+- `hud.py`: `HUDRenderer`, drawing telemetry and application status.
+- `projection_debugger.py`: separate standalone projection diagnostic application.
 - `application/config.py`: validated application and timing configuration.
 - `application/state.py`: application lifecycle, driving mode and camera mode state.
 - `application/timing.py`: fixed-step wall-time scheduling and timing diagnostics.
 - `application/input.py`: stateless keyboard-state translation into normalized `VehicleControl` commands.
+- `application/session.py`: headless orchestration of scheduler, simulator, controller selection, snapshots and bounded trajectory history.
+- `application/pygame_app.py`: Pygame lifecycle, event handling, input polling, camera presentation and rendering.
+- `scripts/run_interactive.py`: desktop entry point that constructs the oval simulator, classical agent, session and Pygame application.
 
-The renderer and HUD do not own the simulator, input state, application event loop or trajectory-history collection. `KeyboardInput` translates a supplied current keyboard state but does not poll Pygame, process events or decide application modes.
+Ownership flow:
+
+`PygameApplication → ApplicationSession → FixedStepScheduler + RacingSimulator`
+
+The session owns simulation advancement and returns snapshots. The Pygame application obtains snapshots and asks the renderers to draw them. The renderer does not own or call the simulator.
 
 ## 3. Camera and Coordinates
 
 World +X is right and +Y is up; screen +X is right and +Y is down. `Camera.from_track()` derives bounds from actual left/right boundary vertices, adds a proportional world margin and fits the world into a viewport while preserving aspect ratio.
 
-Uniform scale:
+Uniform scale for the unrotated world bounds:
 
-\[
+[
 s=\min\left(\frac{W_v-2p}{W_w},\frac{H_v-2p}{H_w}\right)
-\]
+]
 
 The rendered world is centred/letterboxed. `world_to_screen()` returns floating-point coordinates; drawing functions round when passing points to Pygame. `screen_to_world()` performs the inverse mapping.
 
+The camera can rotate around its world-space centre. An optional screen-space target anchor maps that centre to a location other than the viewport centre. Defaults preserve the original unrotated, centred camera behaviour.
+
 ### CameraRig
 
-`CameraRig` manages camera presentation without changing the immutable `Camera` contract:
+`CameraRig` maintains independent overview and follow states:
 - Overview framing fits the complete track.
-- Follow framing is produced around a supplied focus position.
-- Zoom is constrained by configured limits.
-- Cursor-centred overview zoom preserves the world point under the cursor.
-- Viewport resize updates the camera viewport while retaining the rig's framing state.
-- `get_camera(focus=...)` can produce a follow view without mutating the overview centre.
-- `zoom_at()` operates on overview camera state; it is not a follow-camera zoom operation.
+- Follow framing tracks a supplied vehicle position and heading.
+- Position and heading use time-based exponential smoothing.
+- Follow orientation aligns the vehicle's forward direction with screen-up.
+- The vehicle is anchored horizontally at viewport centre and vertically at a configurable fraction of viewport height (default 0.58), leaving more visible road ahead.
+- Overview and follow zoom values are independent and bounded.
+- Overview zoom can preserve the world point under the mouse cursor.
+- Camera interpolation blends centre and screen anchor linearly, world bounds logarithmically and rotation along the shortest angular path.
+- Viewport updates preserve rig state; reset restores the initial overview framing and zooms.
 
-CameraRig does not process Pygame events or render pixels. Input/event handling belongs to the future application layer.
+The follow camera is initialized from the current vehicle pose when first selected. The Pygame layer updates it from the latest snapshot. The camera rig itself does not process events or render pixels.
+
+**Audit note:** the camera's scale calculation is based on its unrotated world bounds. A rotated, non-square follow view may therefore need a rotation-aware fit calculation to guarantee that all rotated bounds remain inside the viewport. This is a known candidate for a focused follow-camera framing test and correction; current desktop behaviour has been manually checked on the oval preset.
 
 ## 4. Theme
 
@@ -58,7 +71,7 @@ CameraRig does not process Pygame events or render pixels. Input/event handling 
 - `ApexTypography`: interface/display/monospace font families and text sizes.
 - `ApexSpacing`: spacing, radius and border dimensions.
 
-The default theme uses a dark graphite interface with a restrained cyan/teal accent and distinct success, warning and danger colours. Components accept a theme rather than defining unrelated colour choices.
+Components accept a theme rather than defining unrelated colour choices.
 
 ## 5. Track Drawing
 
@@ -68,11 +81,13 @@ The default theme uses a dark graphite interface with a restrained cyan/teal acc
 
 `draw_vehicle()` draws a heading-oriented polygon, outline and front marker. Its dimensions are visual world-unit dimensions, not collision geometry. `draw_trajectory()` draws supplied position history; empty history is a no-op and a single point is marked. `VehicleStyle` controls body and trajectory appearance.
 
-Trajectory history is supplied by the application/presentation layer; it is not retained by the low-level drawing functions or renderer.
+Trajectory history is collected by `ApplicationSession` in a bounded deque and exposed as an immutable tuple. The low-level drawing functions and renderer do not retain history.
 
 ## 7. Pure Pursuit Diagnostics
 
-`PurePursuitController.compute_lookahead_target()` exposes the exact steering target. `draw_pure_pursuit_diagnostics()` draws the connection and target marker. The renderer consumes the supplied target and must not compute a second target.
+`PurePursuitController.compute_lookahead_target()` exposes the exact steering target. `draw_pure_pursuit_diagnostics()` draws the connection and target marker. The renderer consumes a supplied target and must not compute a second target.
+
+The interactive application currently does not supply a pursuit target to the renderer; the P-key visibility flag is retained for diagnostics integration, but live target drawing is not yet wired into the desktop loop. This is a known presentation gap.
 
 ## 8. Sensor Rays
 
@@ -83,11 +98,11 @@ Trajectory history is supplied by the application/presentation layer; it is not 
 - Hit points and unique sensor origins are marked.
 - Configured sensor origin offset is respected.
 
-No intersection is recomputed in visualization. This keeps displayed diagnostics consistent with measurements available to the future policy.
+No intersection is recomputed in visualization. This keeps displayed diagnostics consistent with measurements available to the policy.
 
 ## 9. SimulationRenderer
 
-`SimulationRenderer` composes the existing drawing primitives. It accepts a Pygame surface, track, immutable `SimulationSnapshot`, camera and optional presentation diagnostics such as trajectory history and Pure Pursuit target. Sensor-ray visibility can be configured.
+`SimulationRenderer` composes existing drawing primitives. It accepts a Pygame surface, track, immutable `SimulationSnapshot`, camera and optional presentation diagnostics such as trajectory history and Pure Pursuit target. Sensor-ray visibility can be configured.
 
 The draw order is:
 1. Track.
@@ -109,17 +124,11 @@ The vehicle is drawn last so it remains visually prominent. The renderer does no
 - Application/simulation lifecycle status.
 - Optional measured render FPS.
 
-Status display distinguishes application termination from a simulation off-track termination: application termination is shown as `TERMINATED`, a terminated snapshot is shown as `OFF TRACK`, paused application state is shown as `PAUSED`, otherwise `RUNNING`. Application termination takes precedence if both application and simulation are terminated.
+Status display distinguishes application termination from simulation off-track termination. The HUD is a presentation component; it does not control lifecycle transitions or change simulation state.
 
-The HUD is a presentation component. It does not control lifecycle transitions or change simulation state.
+## 11. Application Configuration and State
 
-## 11. Application Configuration, State and Timing
-
-### Configuration
-
-`ApplicationConfig` provides validated window/application settings and a nested `TimingConfig`. Timing configuration defines a maximum accepted wall-frame delta and a maximum number of physics catch-up steps per rendered frame.
-
-### Application state
+`ApplicationConfig` provides a title, initial window dimensions, maximized-startup flag, render FPS and nested `TimingConfig`. Timing configuration defines maximum accepted wall-frame delta and maximum physics catch-up steps per rendered frame.
 
 `ApplicationState` models:
 - Lifecycle: running, paused or terminated.
@@ -128,23 +137,26 @@ The HUD is a presentation component. It does not control lifecycle transitions o
 
 Lifecycle transitions are validated; terminated is a final state. State transitions do not themselves pause or advance the simulator.
 
-### Fixed-step scheduler
+## 12. Fixed-Step Scheduler and Session
 
 `FixedStepScheduler` converts wall-frame delta into a count of due fixed-duration physics steps. `FrameTiming` reports accepted and discarded wall time, scheduled simulation time, dropped physics steps/time, remaining accumulator, interpolation alpha and pause state.
 
-The scheduler:
-- Clamps unusually large wall-frame deltas.
-- Limits catch-up work per rendered frame.
-- Explicitly accounts for dropped whole physics steps rather than silently accumulating an unbounded backlog.
-- Retains the fractional accumulator remainder for interpolation.
-- Clears accumulated time while paused.
-- Does not call `RacingSimulator.step()` or advance simulation time.
+The scheduler clamps unusually large frame deltas, limits catch-up work, accounts for dropped whole physics steps and clears accumulated time while paused. It never calls `RacingSimulator.step()`.
 
-The future application runner must execute the returned number of steps. This separation keeps scheduling policy testable and prevents the scheduler from becoming a second simulation owner.
+`ApplicationSession` owns the scheduler and coordinates the simulator:
+- Manual input is sampled once per rendered frame and reused for all physics steps scheduled in that frame.
+- Classical control is recomputed before each physics step using the latest vehicle state.
+- The latest immutable snapshot and bounded trajectory are retained.
+- Pause/resume/reset and driving-mode changes are explicit state operations.
+- Reset synchronizes simulator, scheduler accumulator, trajectory and frame diagnostics.
+- Mode changes preserve vehicle state, progress and simulation time.
+- A terminated simulation is not advanced further; a reset can start a new episode unless the application lifecycle itself is terminated.
 
-## 12. Keyboard Input Translation
+A `SessionFrame` distinguishes scheduled physics steps from steps actually executed when an episode terminates partway through a frame.
 
-`KeyboardInput.get_control(keys)` accepts a keyboard-state object supporting integer-key indexing (normally the value returned by `pygame.key.get_pressed()`) and returns a `VehicleControl`:
+## 13. Keyboard and Desktop Controls
+
+`KeyboardInput.get_control(keys)` accepts a keyboard-state object supporting integer-key indexing (normally `pygame.key.get_pressed()`) and returns a `VehicleControl`:
 - W or Up Arrow: full throttle.
 - S or Down Arrow: full brake.
 - A or Left Arrow: full left steering (`+1`).
@@ -152,47 +164,53 @@ The future application runner must execute the returned number of steps. This se
 - Opposing left/right inputs cancel to neutral steering.
 - No relevant key produces a neutral value for that control axis.
 
-The translator is stateless and does not poll the keyboard itself. It is intentionally independent of window/event handling and simulator advancement. The application loop is responsible for polling the keyboard and selecting manual versus classical control based on `ApplicationState.driving_mode`.
+The interactive application handles discrete events separately from continuous keyboard polling:
 
-## 13. Timing and Ownership Contract
+| Input | Action |
+|---|---|
+| Space | Pause / resume |
+| R | Reset simulation and overview camera |
+| Tab | Manual / classical driving |
+| C | Overview / follow camera |
+| V | Toggle sensor rays |
+| T | Toggle trajectory |
+| P | Toggle pursuit diagnostics (target rendering is not yet wired) |
+| Mouse wheel | Zoom active camera |
+| Esc / window close | Exit application |
 
-The intended application data flow is:
+The desktop launcher is `python scripts/run_interactive.py`. The window starts maximized by default and is resizable.
 
-`Pygame events and keyboard polling → application state and control selection (including `KeyboardInput` in manual mode) → FixedStepScheduler → scheduled `RacingSimulator.step()` calls → `SimulationSnapshot` → `SimulationRenderer` + `HUDRenderer` → display`
+## 14. Pygame Lifecycle and Main Loop
 
-For each rendered frame, the runner will:
-1. Process events and update application state/input.
-2. Ask the scheduler how many fixed physics steps are due.
-3. Execute those steps against the simulator when not paused/terminated.
-4. Collect presentation diagnostics such as trajectory history and the current Pure Pursuit target.
-5. Obtain the appropriate camera from CameraRig.
-6. Render the latest snapshot and HUD.
-7. Present the completed frame.
+Constructing `PygameApplication` creates ordinary Python objects only; Pygame initialization and display creation are deferred until `run()` calls `_initialize()`.
 
-The exact runner/session API is still to be implemented. The scheduler and renderers must not be coupled directly.
+The application initializes Pygame, creates a resizable display, sets the title, optionally maximizes the window and creates a clock. Startup failures trigger cleanup and re-raise the original exception. `_shutdown()` is idempotent and clears display/clock references while calling `pygame.quit()`.
 
-## 14. Styles and Testing
+Each loop iteration:
+1. Tick the configured render FPS cap and obtain frame delta.
+2. Process quit, keyboard, mouse-wheel and resize events.
+3. Poll continuous manual keyboard state when manual mode is active.
+4. Advance the session once using the frame delta.
+5. Update follow-camera state and camera-transition elapsed time.
+6. Render the latest snapshot, trajectory, sensor rays and HUD.
+7. Flip the display.
 
-Styles and theme tokens are immutable dataclasses validating RGB colours and relevant dimensions. Drawing functions validate Pygame surfaces and model inputs. Renderer and HUD tests draw to off-screen surfaces and do not require an interactive display.
+The session scheduler is the only physics scheduler. Rendering cadence does not directly determine the number of physics steps.
 
-The visualization/application foundation has been exercised as part of the full automated suite; commit `92aedde` reports **1,053 passing tests**, including keyboard-input mapping and HUD lifecycle/validation coverage.
+**Platform/robustness follow-ups:** maximized startup currently uses `pygame._sdl2.Window.from_display_module()`, which emits a deprecation warning in the current Pygame-ce environment. The desktop application has been manually exercised on Windows, but resize handling currently targets `VIDEORESIZE`; platform-specific window-size event variants should be verified. Very small resize dimensions can also conflict with the camera's minimum usable viewport enforced by padding. These are tracked hardening items, not claims of failed normal desktop operation.
 
-## 15. Remaining Work
+## 15. Testing and Known Follow-ups
 
-Implemented:
-- Camera and CameraRig.
-- Apex semantic theme.
-- Track, vehicle, trajectory, Pure Pursuit diagnostic and sensor-ray drawing.
-- Composed SimulationRenderer.
-- HUDRenderer and telemetry.
-- Application/timing configuration and lifecycle/mode state.
-- Fixed-step wall-time scheduler with pause and overload accounting.
+Automated tests cover camera transforms, camera rig smoothing/zoom/interpolation, application configuration/state/timing, session lifecycle and scheduling, and Pygame event/render/lifecycle behaviour. Pygame application tests use a headless SDL driver.
 
-Not implemented:
-- Main interactive Pygame application/window and event loop.
-- Application runner/session orchestration.
-- Wiring of pause/resume/reset and camera controls to actual input events.
-- Live manual/classical driving demonstration and complete application integration.
-- Gymnasium environment and trained-policy playback.
+The latest reported local full suite after interactive application integration was **1,261 passed**. GitHub Actions CI completed successfully for the `develop` head at the documentation baseline. This confirms automated checks passed, but does not replace cross-platform interactive testing.
 
-These should compose existing components without moving physics, policy logic or state mutation into the renderer.
+Known follow-ups:
+- Replace or isolate the deprecated maximize-window API.
+- Handle and test platform-appropriate resize events and small/minimized viewport states.
+- Make rotated camera fitting account for transformed extents.
+- Wire the Pure Pursuit target into the interactive renderer or remove the unused toggle until it is available.
+- Consider transactional exception safety for simulator steps (documented in the simulator design).
+- Add broader manual/classical repeatability and track-variation tests.
+
+These follow-ups should preserve the boundary between deterministic simulation, application orchestration and read-only rendering.
