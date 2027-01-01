@@ -1,6 +1,7 @@
 """Policy evaluation utilities for the ApexRL Gymnasium environment."""
 
 from collections.abc import Callable
+from time import perf_counter
 
 import numpy as np
 
@@ -10,6 +11,7 @@ from apexrl.evaluation.metrics import EpisodeMetrics, EvaluationSummary
 from apexrl.vehicle.dynamics import VehicleControl
 
 Policy = Callable[[np.ndarray], np.ndarray]
+TimingCallback = Callable[[str, float], None]
 
 
 def make_classical_policy(
@@ -17,7 +19,6 @@ def make_classical_policy(
     agent: ClassicalRacingAgent,
 ) -> Policy:
     """Adapt a ClassicalRacingAgent to the evaluation policy interface."""
-
     if not isinstance(env, RacingEnv):
         raise TypeError("env must be a RacingEnv instance.")
 
@@ -25,7 +26,7 @@ def make_classical_policy(
         raise TypeError("agent must be a ClassicalRacingAgent instance.")
 
     def policy(observation: np.ndarray) -> np.ndarray:
-        del observation  # The classical controller uses the simulator state directly.
+        del observation
 
         control: VehicleControl = agent.compute_control(
             track=env.track,
@@ -46,11 +47,13 @@ def evaluate_policy(
     *,
     episodes: int = 5,
     base_seed: int | None = 1000,
+    timing_callback: TimingCallback | None = None,
 ) -> EvaluationSummary:
     """Evaluate a policy over multiple independently reset episodes.
 
-    When base_seed is provided, episode seeds are base_seed, base_seed + 1, etc.
-    The same sequence can therefore be reused when comparing policies.
+    Timing callbacks receive (phase, elapsed_seconds), where phase is
+    "reset", "policy", or "step". Callback time itself is not included
+    in the measured phase duration.
     """
     if not isinstance(env, RacingEnv):
         raise TypeError("env must be a RacingEnv instance.")
@@ -66,19 +69,33 @@ def evaluate_policy(
     ):
         raise ValueError("base_seed must be a non-negative integer or None.")
 
+    if timing_callback is not None and not callable(timing_callback):
+        raise TypeError("timing_callback must be callable or None.")
+
+    def record(phase: str, started: float) -> None:
+        if timing_callback is not None:
+            timing_callback(phase, perf_counter() - started)
+
     results = []
 
     for episode_index in range(episodes):
         seed = None if base_seed is None else base_seed + episode_index
 
+        started = perf_counter()
         observation, _ = env.reset(seed=seed)
+        record("reset", started)
+
         terminated = False
         truncated = False
 
         while not (terminated or truncated):
+            started = perf_counter()
             action = policy(observation)
+            record("policy", started)
 
+            started = perf_counter()
             observation, _, terminated, truncated, info = env.step(action)
+            record("step", started)
 
         snapshot = env.simulator.snapshot
         reason = snapshot.termination_reason

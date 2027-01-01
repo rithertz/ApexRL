@@ -50,6 +50,28 @@ def test_reset_returns_valid_observation_and_info():
     assert info["episode_steps"] == 0
     assert info["physics_ticks"] == 0
     assert info["episode_return"] == 0.0
+    assert info["lap_time"] is None
+    assert info["off_track_events"] == 0
+    assert info["progress_delta"] == 0.0
+    assert info["physics_steps"] == 0
+    assert info["terminated"] is False
+    assert info["truncated"] is False
+    assert info["termination_reason"] is None
+
+
+def test_step_info_exposes_transition_and_episode_telemetry():
+    env = make_env(action_repeat=4)
+    env.reset()
+
+    _, _, terminated, truncated, info = env.step(np.array([0.0, 0.5, 0.0], dtype=np.float32))
+
+    assert info["physics_steps"] == 4
+    assert info["progress_delta"] == pytest.approx(info["net_progress"])
+    assert info["terminated"] is terminated
+    assert info["truncated"] is truncated
+    assert info["termination_reason"] is None
+    assert info["lap_time"] is None
+    assert info["off_track_events"] == 0
 
 
 def test_reset_is_deterministic_for_same_seed():

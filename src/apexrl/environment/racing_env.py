@@ -155,6 +155,10 @@ class RacingEnv(gym.Env[np.ndarray, np.ndarray]):
         action_clipped: bool = False,
         lap_completed: bool = False,
         off_track: bool = False,
+        progress_delta: float = 0.0,
+        physics_steps: int = 0,
+        terminated: bool = False,
+        truncated: bool = False,
     ) -> dict:
         """Build diagnostic and evaluation information."""
         snapshot = self._snapshot
@@ -172,8 +176,23 @@ class RacingEnv(gym.Env[np.ndarray, np.ndarray]):
             ),
             "total_path_distance": self._total_path_distance,
             "lap_completed": lap_completed,
+            "lap_time": snapshot.elapsed_time if lap_completed else None,
             "off_track": off_track,
+            "off_track_events": int(off_track),
             "action_clipped": action_clipped,
+            "progress_delta": progress_delta,
+            "physics_steps": physics_steps,
+            "terminated": terminated,
+            "truncated": truncated,
+            "termination_reason": (
+                snapshot.termination_reason.value
+                if snapshot.termination_reason is not None
+                else "lap_completed"
+                if lap_completed
+                else "time_limit"
+                if truncated
+                else None
+            ),
             "reward_progress_raw": reward_progress_raw,
             "reward_progress_weighted": (
                 self.env_config.progress_reward_weight * reward_progress_raw
@@ -322,6 +341,10 @@ class RacingEnv(gym.Env[np.ndarray, np.ndarray]):
             action_clipped=action_clipped,
             lap_completed=lap_completed,
             off_track=off_track,
+            progress_delta=progress_delta_total,
+            physics_steps=executed_ticks,
+            terminated=terminated,
+            truncated=truncated,
         )
 
         return observation, float(reward), terminated, truncated, info

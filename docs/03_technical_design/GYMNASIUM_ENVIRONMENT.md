@@ -1,6 +1,6 @@
 # ApexRL — Gymnasium Racing Environment
 
-**Status:** Design approved; implementation not started.  
+**Status:** Implemented and locally validated; GitHub Actions verification is in progress.  
 **Target module:** `src/apexrl/environment/`  
 **Primary wrapper:** `RacingEnv`  
 **Simulator dependency:** `RacingSimulator`  
@@ -8,7 +8,7 @@
 
 ## 1. Purpose and architecture
 
-The environment adapts the existing headless simulator to the Gymnasium API. It owns race-level lifecycle, observation construction, action conversion, action repeat, reward calculation, time limits and episode metrics.
+The environment adapts the existing headless simulator to the Gymnasium API. It owns race-level lifecycle, observation construction, action conversion, action repeat, reward calculation, time limits and episode metrics. The implementation is in `src/apexrl/environment/`; policy evaluation and the classical baseline CLI are in `src/apexrl/evaluation/`.
 
 It must reuse the existing implementation of vehicle dynamics, track geometry, progress tracking, sensors and off-track detection. It must not duplicate physics or import Pygame.
 
@@ -269,15 +269,22 @@ The scalar reward is not a replacement for experiment metrics. Maintain cumulati
 | `progress_status` | Existing progress tracker status |
 | `average_speed` | Physical distance travelled divided by elapsed simulated time; do not use net progress because reverse movement can cancel it |
 | `off_track` | True if off-track termination occurred |
-| `off_track_events` | Episode count; 0 or 1 for the initial single-agent episode |
-| `reward_progress_raw` | Cumulative unweighted progress component |
-| `reward_progress_weighted` | Cumulative progress component after the 2.0 coefficient |
-| `reward_shaping_raw` | Cumulative unweighted potential-shaping component |
-| `reward_shaping_weighted` | Cumulative shaping component after the 0.2 coefficient |
-| `reward_terminal` | Cumulative terminal outcome component |
+| `off_track_events` | Off-track event count for the episode (0 or 1) |
+| `reward_progress_raw` | Unweighted progress component for the current decision |
+| `reward_progress_weighted` | Weighted progress component for the current decision |
+| `reward_shaping_raw` | Unweighted potential-shaping component for the current decision |
+| `reward_shaping_weighted` | Weighted shaping component for the current decision |
+| `reward_terminal` | Terminal outcome component for the current decision |
+| `reward_progress_total` | Cumulative weighted progress component |
+| `reward_shaping_total` | Cumulative weighted shaping component |
+| `reward_terminal_total` | Cumulative terminal outcome component |
 | `episode_return` | Sum of scalar rewards returned by the environment |
+| `progress_delta` | Sum of accepted signed progress deltas over the current decision |
+| `physics_steps` | Number of simulator physics ticks executed by the current decision |
+| `terminated`, `truncated` | Current Gymnasium episode-end flags |
+| `termination_reason` | `off_track`, `lap_completed`, `time_limit`, or `None` |
 
-Per-step `info` should also include the current reward components, raw accepted progress delta, actual repeated physics-step count, action-clipping flag, elapsed time, net progress and termination/truncation reason. Episode-end summaries should include all cumulative metrics.
+Per-step `info` includes the current reward components, raw accepted progress delta, actual repeated physics-step count, action-clipping flag, elapsed time, net progress and termination/truncation reason. `lap_time` is the elapsed simulated time on successful completion and `None` otherwise. Episode-end summaries include cumulative weighted reward components and the episode return.
 
 Report both raw and weighted cumulative progress and shaping components using the explicit field names above. `reward_terminal` is already the terminal contribution (no additional coefficient). Per-step `info` should expose the same raw/weighted split.
 
@@ -292,7 +299,7 @@ Average speed must use actual path distance travelled. The implementation should
 - Record track identity, vehicle/sensor/progress/environment configs, seed and code revision in experiment metadata.
 - Simulator step exception atomicity is a known limitation documented in the simulator design; address it before long training runs if tests show it can compromise state integrity.
 
-## 10. Implementation layout
+## 10. Implemented layout
 
 Initial proposed files:
 
@@ -330,9 +337,9 @@ Pure observation and reward helpers should be independently testable. `RacingEnv
 9. Stable-Baselines3 environment checker passes.
 10. The existing `ClassicalRacingAgent` completes/evaluates through the wrapper without changing its controller implementation; compare lap time, average speed, progress and off-track outcome with the existing headless baseline.
 
-No PPO training should begin until these gates pass and the classical wrapper baseline is documented.
+PPO training remains gated on the final CI pass, telemetry-contract audit, headless throughput profiling and a documented classical wrapper baseline.
 
-## 12. Incremental implementation plan
+## 12. Implemented validation and current follow-up
 
 1. Freeze this design document and update the repository roadmap/README references.
 2. Inspect exact current model/projection/sensor APIs and implement pure observation and reward helpers.

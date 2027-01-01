@@ -2,7 +2,7 @@
 
 **Learning Autonomous Racing Through Deep Reinforcement Learning in 2D Simulated Environments**
 
-ApexRL is a two-person academic research and engineering project investigating autonomous racing with Deep Reinforcement Learning. It combines a custom top-down 2D racing simulator, a kinematic bicycle vehicle model, track-relative sensing, a planned Gymnasium environment and PPO-based learning.
+ApexRL is a two-person academic research and engineering project investigating autonomous racing with Deep Reinforcement Learning. It combines a custom top-down 2D racing simulator, a kinematic bicycle vehicle model, track-relative sensing, a Gymnasium-compatible environment and a planned PPO-based learning pipeline.
 
 ## Research objective
 
@@ -20,11 +20,13 @@ Investigate how effectively a Deep RL agent can learn autonomous racing strategi
 - Camera, visual theme, Pygame renderer, HUD and interactive application layers.
 
 ### Gymnasium integration status
-- **Design approved and documented:** [Gymnasium Environment Design](docs/03_technical_design/GYMNASIUM_ENVIRONMENT.md).
-- **Implementation not started:** no Gymnasium racing environment or PPO training pipeline is claimed yet.
-- The design specifies local normalized observations, continuous steering/throttle/brake actions, four-physics-step action repeat, progress-led reward with potential-based alignment shaping, one-lap success, off-track termination and time-limit truncation.
+- **Implemented:** `RacingEnv` with normalized observations, continuous steering/throttle/brake actions, four-physics-step action repeat, progress-led reward with potential-based alignment shaping, one-lap success, off-track termination and time-limit truncation.
+- **Implemented:** Gymnasium and Stable-Baselines3 compatibility checks, deterministic/lifecycle tests, random-action smoke tests and classical-controller integration coverage.
+- **Implemented:** multi-episode evaluation metrics, policy evaluator and classical evaluation CLI.
+- **Not yet implemented:** PPO training, checkpointing, TensorBoard training runs and procedural track generalisation.
+- See [Gymnasium Environment Design](docs/03_technical_design/GYMNASIUM_ENVIRONMENT.md) and [Project Roadmap](docs/01_project_definition/PROJECT_ROADMAP.md).
 
-The interactive application remains a manual/classical simulator demonstration, not an RL training interface.
+The interactive application remains a manual/classical simulator demonstration; the Gymnasium environment is a separate headless training/evaluation interface.
 
 ## Running the interactive application
 
@@ -78,6 +80,6 @@ ruff check .
 pytest -q
 ```
 
-The latest reported local full-suite result after interactive application integration was 1,261 passed. This is a previously reported result, not a new test run for this documentation commit. Re-run checks after code changes.
+The latest user-reported local full-suite result for the Gymnasium/evaluation implementation was 1,428 passed with 41 warnings. GitHub Actions is configured to run on pushes to all branches; confirm the current run before treating the remote branch as CI-green. These are reported results, not a test run performed during this documentation update.
 
 Keep simulation independent of rendering cadence. Record experiment configuration, seed and code revision. Use focused commits and reviewed pull requests. License: to be finalized.
