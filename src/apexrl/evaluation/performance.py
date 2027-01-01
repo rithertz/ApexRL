@@ -42,7 +42,7 @@ class BenchmarkResult:
     reset_time: float
     policy_time: float
     environment_step_time: float
-    peak_traced_python_memory_bytes: int
+    peak_traced_python_memory_bytes: int | None
     lap_completions: int
     off_track_episodes: int
     truncated_episodes: int
@@ -92,7 +92,11 @@ class BenchmarkResult:
                 "average_decision_wall_time": self.average_decision_wall_time,
                 "lap_completion_rate": self.lap_completion_rate,
                 "off_track_rate": self.off_track_rate,
-                "memory_measurement": "peak traced Python memory; not process RAM",
+                "memory_measurement": (
+                    "peak traced Python memory; not process RAM"
+                    if self.peak_traced_python_memory_bytes is not None
+                    else "not measured; tracemalloc disabled"
+                ),
                 "measurement_scope": (
                     "Includes environment resets, policy inference and environment "
                     "steps. Excludes environment construction, warm-up and reporting."
@@ -123,8 +127,13 @@ def profile_classical_environment(
     warmup_episodes: int = 1,
     episodes: int = 5,
     seed: int = 1000,
+    measure_memory: bool = False,
 ) -> BenchmarkResult:
-    """Profile headless environment throughput using the classical policy."""
+    """Profile headless environment throughput using the classical policy.
+
+    Memory tracing is disabled by default to avoid its instrumentation
+    overhead during throughput measurements.
+    """
     for name, value, minimum in (
         ("warmup_episodes", warmup_episodes, 0),
         ("episodes", episodes, 1),
@@ -133,6 +142,14 @@ def profile_classical_environment(
         if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
             qualifier = "non-negative" if minimum == 0 else "positive"
             raise ValueError(f"{name} must be a {qualifier} integer.")
+
+    if not isinstance(measure_memory, bool):
+        raise ValueError("measure_memory must be a boolean.")
+
+    if measure_memory and tracemalloc.is_tracing():
+        raise RuntimeError(
+            "Cannot start benchmark memory measurement while tracemalloc is already active."
+        )
 
     track = create_oval_track()
     vehicle_config = VehicleConfig()
@@ -148,7 +165,7 @@ def profile_classical_environment(
     memory_started = False
 
     try:
-        # Warm-up is excluded from both measured timing and memory.
+        # Warm-up is excluded from measured timing and memory.
         if warmup_episodes:
             evaluate_policy(
                 env=env,
@@ -159,9 +176,10 @@ def profile_classical_environment(
 
         timing = {"reset": 0.0, "policy": 0.0, "step": 0.0}
 
-        tracemalloc.start()
-        memory_started = True
-        tracemalloc.reset_peak()
+        if measure_memory:
+            tracemalloc.start()
+            memory_started = True
+            tracemalloc.reset_peak()
 
         wall_started = perf_counter()
         summary = evaluate_policy(
@@ -173,7 +191,9 @@ def profile_classical_environment(
         )
         total_wall_time = perf_counter() - wall_started
 
-        _, peak_memory = tracemalloc.get_traced_memory()
+        peak_memory = None
+        if measure_memory:
+            _, peak_memory = tracemalloc.get_traced_memory()
 
         total_decisions = sum(item.decisions for item in summary.episodes)
         total_physics_ticks = sum(item.physics_ticks for item in summary.episodes)
@@ -254,10 +274,15 @@ def print_benchmark_report(result: BenchmarkResult) -> None:
     print(f"  Simulation speed:       {result.simulated_seconds_per_wall_second:.2f}x")
     print(f"  Average episode time:   {result.average_episode_wall_time:.4f} s")
     print(f"  Average decision time:  {result.average_decision_wall_time * 1000:.4f} ms")
-    print(
-        "  Peak traced Python memory: "
-        f"{result.peak_traced_python_memory_bytes / (1024 * 1024):.2f} MiB"
-    )
+
+    if result.peak_traced_python_memory_bytes is None:
+        print("  Peak traced Python memory: Not measured")
+        print("  Memory measurement:        tracemalloc was disabled")
+    else:
+        print(
+            "  Peak traced Python memory: "
+            f"{result.peak_traced_python_memory_bytes / (1024 * 1024):.2f} MiB"
+        )
 
     print("-" * 72)
     print("Timing breakdown")
@@ -272,5 +297,9 @@ def print_benchmark_report(result: BenchmarkResult) -> None:
     print(f"  Truncated episodes:     {result.truncated_episodes}")
 
     print("-" * 72)
-    print("Memory is peak traced Python memory, not total process RAM.")
+    if result.peak_traced_python_memory_bytes is None:
+        print("Memory tracing was disabled for this throughput measurement.")
+    else:
+        print("Memory is peak traced Python memory, not total process RAM.")
+
     print("=" * 72)
